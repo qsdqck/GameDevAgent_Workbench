@@ -1,0 +1,69 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+.tox/
+
+# JavaScript / TypeScript
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+.next/
+.nuxt/
+.vite/
+coverage/
+dist/
+
+# Build and runtime output
+build/
+out/
+logs/
+artifacts/
+.artifacts/
+.runtime/
+.local/
+*.log
+*.tmp
+
+# IDE and operating system
+.idea/
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+
+# Unreal Engine generated content
+**/Binaries/
+**/DerivedDataCache/
+**/Intermediate/
+**/Saved/
+
+# Local Runner state
+runner.local.*
+.runner/
+
+# Eval output (datasets and fixtures remain tracked)
+eval-results/
+eval-workspaces/
