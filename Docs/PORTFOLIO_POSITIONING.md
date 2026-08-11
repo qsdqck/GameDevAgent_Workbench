@@ -59,9 +59,9 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ## 3. 当前真实状态
 
-### 3.1 M1.1 能力状态
+### 3.1 M1.2 能力状态
 
-截至 M1.1：
+截至 M1.2：
 
 | 能力 | 当前等级 | 已有证据 |
 |---|---:|---|
@@ -74,7 +74,7 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 | Eval 与发布门设计 | C1 | `EVALS.md` |
 | AI 协作开发路线 | C1 | `DEVELOPMENT_WORKFLOW.md` |
 | Git 工程基线 | C3 | 根提交 `33c7573`，提交后工作区干净 |
-| Python/FastAPI 后端 | C1 | 已选型，尚无代码 |
+| Python/FastAPI 后端 | C3 | FastAPI 可运行代码、环境配置、JSON 启停日志、HTTP 200、pytest 和严格 mypy 结果；仅限健康切片 |
 | PostgreSQL/Redis | C1 | 已设计，尚未部署 |
 | LLM、RAG、Tool Calling | C1 | 已设计，尚未实现 |
 | Engine Runner 与 Godot 工具 | C1 | 已设计，尚未实现 |
@@ -84,6 +84,8 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 当前可以对外表达：
 
 > 完成了一个面向 Godot 2D 研发 Agent 的产品发现、范围定义、架构、工具安全和评测体系设计，并建立了可执行的增量开发路线。
+
+> 完成了可本地启动和自动验证的 FastAPI 后端基础切片，但尚未实现 Agent 业务能力。
 
 当前不能对外表达：
 
@@ -105,7 +107,7 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 | 结论 | 来源类型 | 来源 ID / 位置 | 当前证据边界 |
 |---|---|---|---|
 | 真实工具调用、RAG、Context、Eval 和监控是岗位共性 | 岗位样本归纳 | JD-01～JD-04 | 已完成样本内归纳，未代表整个招聘市场 |
-| Python Web、数据库、缓存、异步任务和 Docker 是主要后端证据 | 岗位样本归纳 | JD-01、JD-03、JD-04 | 已设计，尚未实现 |
+| Python Web、数据库、缓存、异步任务和 Docker 是主要后端证据 | 岗位样本归纳 | JD-01、JD-03、JD-04 | Python Web 健康切片已验证；数据库、缓存、异步任务和 Docker 尚未实现 |
 | AI FOR GAME 仍需人工搬运上下文、日志和工具结果 | 既有开发流程回顾 | `PRODUCT_SPEC.md` 第 2 章 | 项目团队观察，尚无外部用户观察 |
 | 单人 Godot 2D 开发者是首个用户 | 产品假设 | `PRODUCT_SPEC.md` 第 4 章 | 待访谈和原型试用验证 |
 | P0 采用单 Agent、文本工程文件和人工审批 | 产品与安全决策 | `PRODUCT_SPEC.md` 第 6、8 章 | 已设计，待实现和行为验证 |
@@ -118,8 +120,8 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 
 | 岗位技术 | 项目中的落点 | 最终证明方式 | 里程碑 | 当前等级 |
 |---|---|---|---:|---:|
-| Python | Agent 后端、领域模块、Worker、Runner | 源码、类型检查、pytest | M1.2 起 | C1 |
-| Web 后端 | FastAPI、任务和 Run 接口 | 健康检查、HTTP 集成测试、接口文档 | M1.2/M2 | C1 |
+| Python | Agent 后端、领域模块、Worker、Runner | 源码、类型检查、pytest | M1.2 起 | C3（基础切片） |
+| Web 后端 | FastAPI、任务和 Run 接口 | 健康检查、HTTP 集成测试、接口文档 | M1.2/M2 | C3（仅健康检查） |
 | PostgreSQL | Run、Plan、Approval、Checkpoint、Eval 权威状态 | 数据迁移、事务和恢复测试 | M1.4/M2 | C1 |
 | Redis | 队列、Lease、缓存、事件通知 | 集成测试、故障恢复记录 | M1.4/M6 | C1 |
 | 异步任务 | 索引、模型调用、Runner Job、Godot 导入/测试/导出 | Job 轨迹、超时、取消和重试测试 | M2/M6 | C1 |
@@ -478,7 +480,7 @@ AI 能生成 GDScript，但项目事实、修改权限、场景与资源边界�
 |---|---|---:|---|---|---:|---|
 | EVD-001 | 需求发现与产品范围 | M0 | `33c7573` | 五份设计与流程文档 | C1 | 设计完成，待用户验证 |
 | EVD-002 | Git 工程基线 | M1.1 | `33c7573` | 根提交、结构检查、双轴审查 | C3 | 完成 |
-| EVD-003 | Python Web 健康检查 | M1.2 | 待产生 | pytest、HTTP 200 | C1 | 未开始 |
+| EVD-003 | Python Web 健康检查 | M1.2 | M1.2 提交 | FastAPI JSON 启动日志、ASGI HTTP 200、3 个 pytest、严格 mypy | C3 | 完成 |
 | EVD-004 | Docker PostgreSQL/Redis | M1.4 | 待产生 | Compose 健康检查 | C1 | 未开始 |
 | EVD-005 | 确定性 RunEngine | M2 | 待产生 | STATE/APPROVAL Suite | C1 | 未开始 |
 | EVD-006 | 项目 RAG | M3 | 待产生 | Recall@K、Citation | C1 | 未开始 |

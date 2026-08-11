@@ -4,19 +4,22 @@ GameDev Agent Workbench（游戏研发智能体工作台）是一个面向 Godot
 
 ## 当前状态
 
-项目处于 **M1.1：仓库、目录骨架与 Godot 2D 引擎决策修订完成**。
+项目处于 **M1.2：Python 后端骨架完成**。
 
-当前仓库只包含产品与工程设计文档、顶层目录和基础版本控制规则。Runner 目录已经迁移为跨平台 `apps/engine_runner`。尚未安装依赖，也没有实现 Web、后端、Agent、Runner 或 Godot 工具代码。
+当前已经具备最小 FastAPI 应用、环境配置加载、JSON 结构化启停日志、`GET /health` 健康检查和 HTTP 集成测试。尚未接入前端、数据库、Redis、模型、Agent、Runner 或 Godot 工具。
 
-当前阶段没有应用运行命令。仓库基线使用以下只读命令验证：
+Windows 本地开发命令：
 
 ```powershell
-git status --short
-git diff --check
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m mypy --strict apps\api src\gamedev_agent tests\integration
 ```
 
-引擎迁移决策见 `Docs/ADR_001_GODOT_2D_P0.md`。
+可选配置以 `.env.example` 为模板；默认输出 JSON 应用日志。引擎边界仍以 `Docs/ADR_001_GODOT_2D_P0.md` 为准。
 
 ## 下一任务
 
-下一步是 **M1.2：Python 后端骨架**，目标仅为建立最小 FastAPI 应用、配置加载、结构化日志、健康检查和测试入口。
+下一步是 **M1.3：React 前端骨架**，目标只展示后端在线或离线状态，不提前实现 Agent 任务页面。
