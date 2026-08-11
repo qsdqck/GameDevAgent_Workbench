@@ -42,6 +42,10 @@ artifacts/
 *.log
 *.tmp
 
+# Versioned documentation evidence
+!Docs/artifacts/
+!Docs/artifacts/*.png
+
 # IDE and operating system
 .idea/
 .vscode/
