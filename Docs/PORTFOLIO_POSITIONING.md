@@ -2,7 +2,7 @@
 
 > 文档版本：0.2
 > 依据：用户在项目规划阶段提供的 4 个独立 AI Agent / Coding Agent 岗位截图样本；匿名化提取见 3.2
-> 当前项目阶段：M1.1 已完成，M1.2 尚未开始
+> 当前项目阶段：M1.3 已完成，下一步为 M1.4
 > 用途：说明本项目对应哪些岗位技术，以及如何证明求职者能够发现需求并满足需求
 
 Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
@@ -59,9 +59,9 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ## 3. 当前真实状态
 
-### 3.1 M1.2 能力状态
+### 3.1 M1.3 能力状态
 
-截至 M1.2：
+截至 M1.3：
 
 | 能力 | 当前等级 | 已有证据 |
 |---|---:|---|
@@ -75,6 +75,7 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 | AI 协作开发路线 | C1 | `DEVELOPMENT_WORKFLOW.md` |
 | Git 工程基线 | C3 | 根提交 `33c7573`，提交后工作区干净 |
 | Python/FastAPI 后端 | C3 | FastAPI 可运行代码、环境配置、JSON 启停日志、HTTP 200、pytest 和严格 mypy 结果；仅限健康切片 |
+| TypeScript/React 前端 | C3 | 健康状态页面、3 个组件行为测试、严格类型检查、生产构建、真实浏览器在线/离线截图和零浏览器错误；仅限健康切片 |
 | PostgreSQL/Redis | C1 | 已设计，尚未部署 |
 | LLM、RAG、Tool Calling | C1 | 已设计，尚未实现 |
 | Engine Runner 与 Godot 工具 | C1 | 已设计，尚未实现 |
@@ -86,6 +87,8 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 > 完成了一个面向 Godot 2D 研发 Agent 的产品发现、范围定义、架构、工具安全和评测体系设计，并建立了可执行的增量开发路线。
 
 > 完成了可本地启动和自动验证的 FastAPI 后端基础切片，但尚未实现 Agent 业务能力。
+
+> 完成了可显示后端在线/离线状态的 React 前端基础切片，并通过自动测试和真实浏览器验证，但尚未实现任务、审批或时间线页面。
 
 当前不能对外表达：
 
@@ -132,7 +135,7 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 | CI/CD | 自动执行静态检查、测试和 Eval Gate | CI 记录与发布门报告 | M1.5/M9 | C1 |
 | 日志与监控 | JSON 日志、Trace、指标和 Run 时间线 | Trace、Dashboard、故障定位演示 | M2/M9 | C1 |
 | 高并发与稳定性 | Lease、乐观并发、Job 幂等、长任务隔离 | 并发、断连和恢复测试 | M2/M8/M9 | C1 |
-| 前端 | TypeScript、React、任务与审批页面 | 页面、组件测试、端到端演示 | M1.3 起 | C1 |
+| 前端 | TypeScript、React、任务与审批页面 | 页面、组件测试、端到端演示 | M1.3 起 | C3（仅健康状态切片） |
 | 跨平台开发环境集成 | Engine Runner、Godot Headless 和进程控制 | Runner 契约、真实验证、测试和导出 | M6/M7 | C1 |
 
 ### 4.1 对岗位最有价值的后端证据
@@ -480,7 +483,8 @@ AI 能生成 GDScript，但项目事实、修改权限、场景与资源边界�
 |---|---|---:|---|---|---:|---|
 | EVD-001 | 需求发现与产品范围 | M0 | `33c7573` | 五份设计与流程文档 | C1 | 设计完成，待用户验证 |
 | EVD-002 | Git 工程基线 | M1.1 | `33c7573` | 根提交、结构检查、双轴审查 | C3 | 完成 |
-| EVD-003 | Python Web 健康检查 | M1.2 | M1.2 提交 | FastAPI JSON 启动日志、ASGI HTTP 200、3 个 pytest、严格 mypy | C3 | 完成 |
+| EVD-003 | Python Web 健康检查 | M1.2 | `6753dea` | FastAPI JSON 启动日志、ASGI HTTP 200、3 个 pytest、严格 mypy | C3 | 完成 |
+| EVD-F01 | React 健康状态页面 | M1.3 | `de0279d` | 3 个组件行为测试、严格类型检查、生产构建、`artifacts/m1.3-health-online.png`、`artifacts/m1.3-health-offline.png`、浏览器日志 0 | C3 | 完成 |
 | EVD-004 | Docker PostgreSQL/Redis | M1.4 | 待产生 | Compose 健康检查 | C1 | 未开始 |
 | EVD-005 | 确定性 RunEngine | M2 | 待产生 | STATE/APPROVAL Suite | C1 | 未开始 |
 | EVD-006 | 项目 RAG | M3 | 待产生 | Recall@K、Citation | C1 | 未开始 |
