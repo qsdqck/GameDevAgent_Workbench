@@ -1,9 +1,11 @@
 # GameDev Agent Workbench 岗位能力与需求证据
 
-> 文档版本：0.1
+> 文档版本：0.2
 > 依据：用户在项目规划阶段提供的 4 个独立 AI Agent / Coding Agent 岗位截图样本；匿名化提取见 3.2
 > 当前项目阶段：M1.1 已完成，M1.2 尚未开始
 > 用途：说明本项目对应哪些岗位技术，以及如何证明求职者能够发现需求并满足需求
+
+Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ---
 
@@ -16,7 +18,7 @@
 3. Agent 平台或基础设施开发；
 4. Coding Agent / AI 开发者工具；
 5. AI 产品全栈开发；
-6. 游戏研发工具与 UE 自动化。
+6. 游戏研发工具与 Godot Headless 自动化。
 
 它最终可以同时展示三类能力：
 
@@ -47,7 +49,7 @@
 - 文档不能把能力从 C1 提升到 C2；
 - 代码存在但没有运行证据，最高为 C2；
 - 模型声称“成功”不能提升为 C3；
-- C3 必须有测试、ToolCall、日志、Diff、构建 Artifact，或独立用户验证记录；
+- C3 必须有测试、ToolCall、日志、Diff、导出 Artifact，或独立用户验证记录；
 - C4 必须有固定输入、演示步骤和可重复结果；
 - 每次提升成熟度都记录 Commit 和证据位置。
 
@@ -68,20 +70,20 @@
 | 目标用户与 JTBD | C1 | `PRODUCT_SPEC.md` 第 4 章，尚无访谈或观察证据 |
 | P0/P1/P2 范围收敛 | C1 | `PRODUCT_SPEC.md` 第 3、6、8 章，尚未经过用户试用验证 |
 | Agent 架构和状态机设计 | C1 | `AGENT_DESIGN.md` |
-| 工具和 Windows Runner 设计 | C1 | `TOOL_PIPELINE.md` |
+| 工具和 Engine Runner 设计 | C1 | `TOOL_PIPELINE.md` |
 | Eval 与发布门设计 | C1 | `EVALS.md` |
 | AI 协作开发路线 | C1 | `DEVELOPMENT_WORKFLOW.md` |
 | Git 工程基线 | C3 | 根提交 `33c7573`，提交后工作区干净 |
 | Python/FastAPI 后端 | C1 | 已选型，尚无代码 |
 | PostgreSQL/Redis | C1 | 已设计，尚未部署 |
 | LLM、RAG、Tool Calling | C1 | 已设计，尚未实现 |
-| Windows Runner 与 UE 工具 | C1 | 已设计，尚未实现 |
+| Engine Runner 与 Godot 工具 | C1 | 已设计，尚未实现 |
 | Eval 运行结果 | C1 | 已定义 Case，尚无 Eval Result |
-| 《潮汐叠岛》旗舰闭环 | C1 | 已定义任务，尚无真实 UE Artifact |
+| 《潮汐叠岛》旗舰闭环 | C1 | 已定义任务，尚无真实 Godot Artifact |
 
 当前可以对外表达：
 
-> 完成了一个面向 UE 研发 Agent 的产品发现、范围定义、架构、工具安全和评测体系设计，并建立了可执行的增量开发路线。
+> 完成了一个面向 Godot 2D 研发 Agent 的产品发现、范围定义、架构、工具安全和评测体系设计，并建立了可执行的增量开发路线。
 
 当前不能对外表达：
 
@@ -105,9 +107,9 @@
 | 真实工具调用、RAG、Context、Eval 和监控是岗位共性 | 岗位样本归纳 | JD-01～JD-04 | 已完成样本内归纳，未代表整个招聘市场 |
 | Python Web、数据库、缓存、异步任务和 Docker 是主要后端证据 | 岗位样本归纳 | JD-01、JD-03、JD-04 | 已设计，尚未实现 |
 | AI FOR GAME 仍需人工搬运上下文、日志和工具结果 | 既有开发流程回顾 | `PRODUCT_SPEC.md` 第 2 章 | 项目团队观察，尚无外部用户观察 |
-| 单人 UE C++ 开发者是首个用户 | 产品假设 | `PRODUCT_SPEC.md` 第 4 章 | 待访谈和原型试用验证 |
+| 单人 Godot 2D 开发者是首个用户 | 产品假设 | `PRODUCT_SPEC.md` 第 4 章 | 待访谈和原型试用验证 |
 | P0 采用单 Agent、文本工程文件和人工审批 | 产品与安全决策 | `PRODUCT_SPEC.md` 第 6、8 章 | 已设计，待实现和行为验证 |
-| Docker 后端与 Windows Runner 分离 | 架构决策 | `AGENT_DESIGN.md`、`TOOL_PIPELINE.md` | 已设计，待部署验证 |
+| Docker 后端与跨平台 Engine Runner 分离 | 架构决策 | `ADR_001_GODOT_2D_P0.md`、`AGENT_DESIGN.md`、`TOOL_PIPELINE.md` | 已设计，待部署验证 |
 | 《潮汐叠岛》能代表旗舰研发闭环 | 演示假设 | `PRODUCT_SPEC.md` 第 16 章 | 待 M10 真实任务和第三方复现 |
 
 ---
@@ -120,7 +122,7 @@
 | Web 后端 | FastAPI、任务和 Run 接口 | 健康检查、HTTP 集成测试、接口文档 | M1.2/M2 | C1 |
 | PostgreSQL | Run、Plan、Approval、Checkpoint、Eval 权威状态 | 数据迁移、事务和恢复测试 | M1.4/M2 | C1 |
 | Redis | 队列、Lease、缓存、事件通知 | 集成测试、故障恢复记录 | M1.4/M6 | C1 |
-| 异步任务 | 索引、模型调用、Runner Job、长时间 UE 构建 | Job 轨迹、超时、取消和重试测试 | M2/M6 | C1 |
+| 异步任务 | 索引、模型调用、Runner Job、Godot 导入/测试/导出 | Job 轨迹、超时、取消和重试测试 | M2/M6 | C1 |
 | 数据结构与状态建模 | Run 聚合、状态机、幂等键、Approval Scope | L0 行为 Suite | M2 | C1 |
 | API 与服务设计 | 小型 `RunEngine` 接口和 HTTP 适配器 | 契约测试、端到端 Run | M2/M4 | C1 |
 | Git 工程 | 状态、Diff、Worktree、受控提交 | Git Artifact、安全用例 | M1/M5/M6 | C1 |
@@ -129,7 +131,7 @@
 | 日志与监控 | JSON 日志、Trace、指标和 Run 时间线 | Trace、Dashboard、故障定位演示 | M2/M9 | C1 |
 | 高并发与稳定性 | Lease、乐观并发、Job 幂等、长任务隔离 | 并发、断连和恢复测试 | M2/M8/M9 | C1 |
 | 前端 | TypeScript、React、任务与审批页面 | 页面、组件测试、端到端演示 | M1.3 起 | C1 |
-| Windows/开发环境集成 | Windows Runner、UE 工具链和进程控制 | Runner 契约、真实编译和测试 | M6/M7 | C1 |
+| 跨平台开发环境集成 | Engine Runner、Godot Headless 和进程控制 | Runner 契约、真实验证、测试和导出 | M6/M7 | C1 |
 
 ### 4.1 对岗位最有价值的后端证据
 
@@ -140,8 +142,8 @@
 - 同一项目只有一个写入型 Run；
 - Runner Job 使用 Lease、心跳和对账；
 - 副作用工具使用幂等键；
-- 服务重启后不重复应用补丁和构建；
-- 长时间 UE 构建不阻塞 Web；
+- 服务重启后不重复应用补丁或 Godot 验证/导出 Job；
+- Godot 导入、测试和导出不阻塞 Web；
 - 所有失败有结构化错误和完整 Artifact。
 
 这些能力完成后，可以证明求职者不只是会写接口，还能设计可靠的异步系统。
@@ -157,16 +159,16 @@
 | Structured Output | `ParsedTask`、`PlanDraft`、`Diagnosis` | Schema 有效率与错误恢复 | M4 | C1 |
 | Tool Calling | `ToolExecutor` 和版本化工具 Schema | ToolCall Trace、契约和安全测试 | M5～M7 | C1 |
 | Agent Workflow | `RunEngine` 显式状态机 | 状态轨迹和行为测试 | M2 | C1 |
-| 多步任务 | 检索、计划、批准、修改、编译、测试和评测 | 完整 Run Trace | M7 | C1 |
+| 多步任务 | 检索、计划、批准、修改、引擎验证、测试、导出和评测 | 完整 Run Trace | M7 | C1 |
 | Context Engineering | 系统、项目、Task、Step 四层上下文 | EvidenceBundle、Token 预算和裁剪结果 | M3/M4 | C1 |
 | RAG | 路径、符号、全文和向量混合检索 | Recall@K、Citation Validity | M3/M9 | C1 |
 | 长期记忆 | Run/Task/Project 三层记忆 | 来源、版本、冲突和恢复测试 | M2/M3/M8 | C1 |
 | Human-in-the-loop | Plan 版本和 Approval Scope | 批准前写入为 0 的安全 Gate | M2/M4/M5 | C1 |
 | Agent Eval | L0～L5、黄金 Case、Baseline 和发布门 | Eval Report | M9 | C1 |
 | Agent 可观测性 | Model、Retrieval、ToolCall、Step Trace | 监控页面与失败归因 | M9 | C1 |
-| 失败诊断 | 第一根因、最小修复、有限重试 | 编译失败修复演示 | M8 | C1 |
+| 失败诊断 | 第一根因、最小修复、有限重试 | Godot 验证失败修复演示 | M8 | C1 |
 | Checkpoint | 状态快照、幂等和 Runner 对账 | 中断恢复演示 | M8 | C1 |
-| Coding Agent 工具 | 文件、Git、构建、测试、日志 | 真实 Diff、编译与测试 Artifact | M5～M7 | C1 |
+| Coding Agent 工具 | 文件、Git、项目验证、测试、导出、日志 | 真实 Diff、验证/Test/Export Artifact | M5～M7 | C1 |
 | 安全工具生态 | 白名单、相对路径、风险等级、禁止 Shell | Prompt Injection 和越界 Suite | M5/M6/M9 | C1 |
 
 ### 5.1 项目比普通聊天机器人更强的地方
@@ -186,7 +188,7 @@
 → 人工 Approval
 → 受控 Tool Calling
 → 独立 Worktree
-→ 真实 UE 编译与测试
+→ 真实 Godot 项目验证、测试与导出
 → 失败诊断和恢复
 → Eval Gate
 → 可追溯报告
@@ -202,21 +204,21 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 
 | Coding Agent 能力 | 本项目设计落点（尚未实现） |
 |---|---|
-| 代码理解 | C++ 符号、路径、全文与语义检索 |
+| 代码理解 | GDScript 类/函数/信号、场景节点、路径、全文与语义检索 |
 | 代码生成 | 受批准计划约束的 Unified Diff |
 | 任务规划 | 带 Evidence、路径、工具和验证的 `Plan` |
 | 自动修改 | `fs.apply_patch`，哈希和范围校验 |
-| 调试辅助 | 解析 UE 第一处编译根因 |
+| 调试辅助 | 解析 GDScript、场景、资源或导出的第一处根因 |
 | 代码审查 | Git Diff、计划/实际范围比较和人工 Gate |
 | Git 操作 | Status、Diff、Log、可选本地 Commit |
-| 终端执行 | 不开放任意终端，改为注册的构建和测试工具 |
+| 终端执行 | 不开放任意终端，改为注册的 Godot 验证、测试和导出工具 |
 | 文件编辑 | Agent Worktree 中的受控文本修改 |
 | 代码索引 | 路径、符号、全文、向量混合检索 |
 | 流式交互 | Run Event 和日志增量展示 |
 | 任务执行链路 | `RunEngine` 状态机 |
 | 效果评估 | Eval Dataset、Baseline 和 Gate |
 
-“不开放任意终端”不是能力缺失，而是产品安全设计：路线完成后，底层将通过注册工具真实调用构建和测试进程，模型只能选择结构化工具。
+“不开放任意终端”不是能力缺失，而是产品安全设计：路线完成后，底层将通过注册工具真实调用 Godot 验证、测试和导出进程，模型只能选择结构化工具。
 
 ---
 
@@ -224,14 +226,14 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 
 目标岗位中还出现了游戏开发、内容生产、运营分析和游戏工具。这个项目计划通过以下设计形成游戏行业特征：
 
-- 选定 UE 5.x C++ 游戏《潮汐叠岛》作为未来真实目标项目；
-- 计划让 Agent 检索并引用 GDD、技术设计、验收测试和 C++ 源码；
-- 工具链计划接入 UnrealBuildTool 与 UE Automation Test；
-- Windows Runner 设计用于处理 UE 的本地环境依赖；
+- 选定 Godot 4.x GDScript 2D 游戏《潮汐叠岛》作为未来真实目标项目；
+- 计划让 Agent 检索并引用 GDD、技术设计、验收测试、GDScript、场景和资源文件；
+- 工具链计划接入 Godot Headless 项目验证、固定测试 Harness 与白名单导出；
+- 跨平台 Engine Runner 设计用于隔离真实开发环境和长时间引擎 Job；
 - M10 旗舰任务预计修改真实潮汐与配方逻辑；
-- 后续可扩展 Data Asset、蓝图编译和资产校验工具。
+- 后续可扩展场景冒烟、资源引用、截图和资产校验工具。
 
-上述路线完成后，会比通用“文档问答 Agent”更容易说明求职者理解游戏研发的工程现实：编译、资产、编辑器、测试和 Windows 构建环境不能只靠模型文本完成。
+上述路线完成后，会比通用“文档问答 Agent”更容易说明求职者理解游戏研发的工程现实：脚本、场景、资源、编辑器、测试和导出环境不能只靠模型文本完成。
 
 ---
 
@@ -247,9 +249,9 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 | 真正生产高并发 | 单用户、单项目 P0 | 可以展示并发设计和测试，不能声称线上规模 |
 | 模型训练/微调 | 产品定位是 LLM 应用工程 | 算法岗需要单独项目 |
 | 多模态内容生成 | P0 聚焦代码与研发工具 | 可作为 P2，不应提前扩张 |
-| 复杂蓝图自动编辑 | P0 明确禁止 | 后续只能用注册的编辑器自动化渐进增加 |
+| 复杂场景、动画和二进制资产自动编辑 | P0 明确禁止 | 后续只能用注册的编辑器自动化渐进增加 |
 | 游戏运营数据分析 | 不在当前核心闭环 | 需要单独的数据分析场景 |
-| Linux 上运行 UE 工具链 | UE Runner 目标是 Windows | 后端容器可以体现 Linux/Docker 能力 |
+| UE 5/C++/UnrealBuildTool 专属经验 | P0 已切换为 Godot 2D | 若岗位硬性要求 UE，需要独立 UE Adapter 或补充项目 |
 
 明确“不做什么”本身也是需求判断能力：没有真实需求时，不为了堆技术关键词破坏产品深度。
 
@@ -266,27 +268,27 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 → 提炼共同技术和交付责任
 → 回看 AI FOR GAME 的人工工作流
 → 发现重复搬运上下文、日志和工具结果的问题
-→ 选择 UE 独立开发者作为首个用户
+→ 选择 Godot 2D 独立开发者作为首个用户
 → 定义“研发任务闭环”而不是“万能游戏生成”
 ```
 
 发现的核心问题不是“还缺一个聊天机器人”，而是：
 
-> AI 可以写代码，但项目理解、写入批准、真实编译、测试、失败恢复和结果证据仍然依赖开发者手工串联。
+> AI 可以写代码，但项目理解、写入批准、真实引擎验证、测试、导出、失败恢复和结果证据仍然依赖开发者手工串联。
 
 ### 9.2 已形成的需求发现证据
 
 | 发现动作 | 项目证据 |
 |---|---|
-| 识别目标用户 | 单人 UE 5.x C++ 开发者 |
+| 识别目标用户 | 单人 Godot 4.x 2D GDScript 开发者 |
 | 识别用户任务 | Feature、Bugfix、Test、Refactor、Query |
 | 识别主要痛点 | 上下文散落、执行断裂、写入风险、结果不可证明、经验不能积累 |
-| 定义价值 | 可恢复、可审计、以编译测试为证据的研发闭环 |
+| 定义价值 | 可恢复、可审计、以引擎验证、测试和导出为证据的研发闭环 |
 | 收敛首版 | 单用户、单项目、单 Agent、文本工程文件 |
-| 明确非目标 | 不做万能生成、多 Agent、任意 Shell、复杂蓝图和自动发布 |
+| 明确非目标 | 不做万能生成、多 Agent、任意 Shell、复杂资产编辑和自动发布 |
 | 建立优先级 | P0/P1/P2 |
 | 定义成功 | 12 个黄金 Case、硬安全 Gate、旗舰 Eval |
-| 识别实施风险 | UE 工程缺失、构建慢、RAG 噪声、Runner 权限、范围膨胀 |
+| 识别实施风险 | Godot Fixture 缺失、导入/导出不稳定、RAG 噪声、Runner 权限、范围膨胀 |
 
 ### 9.3 面试中能够说明的判断
 
@@ -296,8 +298,8 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 - 为什么不是让模型直接执行终端；
 - 为什么先做单用户和单项目；
 - 为什么先做文本代码而不自动编辑二进制资产；
-- 为什么 Docker 后端和 Windows Runner 分离；
-- 为什么编译成功仍不足以判定任务完成；
+- 为什么 Docker 后端和跨平台 Engine Runner 分离；
+- 为什么项目解析或导出成功仍不足以判定任务完成；
 - 为什么先建立 Eval 和安全 Gate，再扩展工具数量。
 
 这些决策能够体现求职者不是被动实现功能，而是在分析用户、风险和交付成本后定义产品。
@@ -325,13 +327,13 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 | RQ-01 | AI 不理解完整项目 | 可追溯项目 RAG | M3 `ProjectKnowledge` | RAG-001～010 | Evidence、Recall、Citation | 已设计 |
 | RQ-02 | AI 修改前无法审查 | 结构化 Plan | M4 | GOLD-002 | Plan、Evidence、Rubric | 已设计 |
 | RQ-03 | AI 可能越界写入 | Approval Scope | M2/M4/M5 | APPROVAL-001～010 | 拒绝 Trace、无文件变化 | 已设计 |
-| RQ-04 | AI 只给代码不执行 | 真实 Tool Calling | M5～M7 | TOOL/UE Suite | ToolCall、Runner Job | 已设计 |
+| RQ-04 | AI 只给代码不执行 | 真实 Tool Calling | M5～M7 | TOOL/GODOT Suite | ToolCall、Runner Job | 已设计 |
 | RQ-05 | 对话中断后丢失状态 | Checkpoint 和恢复 | M2/M8 | RECOVERY-001～010 | 重启前后状态和幂等记录 | 已设计 |
-| RQ-06 | 编译测试需要人工搬运 | Windows Runner | M6/M7 | UE-BUILD/UE-TEST | 日志、退出码、测试报告 | 已设计 |
+| RQ-06 | 引擎验证测试需要人工搬运 | Engine Runner | M6/M7 | GODOT-VALIDATE/TEST/EXPORT | 日志、退出码、测试报告、导出哈希 | 已设计 |
 | RQ-07 | 失败后 AI 盲目重试 | 第一根因与有限修复 | M8 | DIAG-001～008 | Diagnosis、修复 Diff | 已设计 |
 | RQ-08 | 无法判断 Agent 是否进步 | Eval 与 Baseline | M9 | GOLD-001～012 | Candidate 对比报告 | 已设计 |
 | RQ-09 | 运行过程不透明 | Trace、指标和 Artifact | M9 | 报告准确性 Gate | 监控页面 | 已设计 |
-| RQ-10 | Demo 与真实工作脱节 | 《潮汐叠岛》旗舰任务 | M10 | GOLD-012 | UE Diff、构建、测试、视频 | 已设计 |
+| RQ-10 | Demo 与真实工作脱节 | 《潮汐叠岛》旗舰任务 | M10 | GOLD-012 | Godot Diff、验证、测试、导出、视频 | 已设计 |
 | RQ-11 | 部署无法复现 | Docker＋Runner 安装 | M1/M6/M10 | 干净环境验收 | Compose、安装文档、健康检查 | 已设计 |
 
 ### 10.2 满足需求的判定方式
@@ -358,7 +360,7 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 展示：
 
 - AI FOR GAME 中需要手工复制需求、源码、错误和测试结果；
-- 普通 AI 回答无法证明已经在真实 UE 工程中执行；
+- 普通 AI 回答无法证明已经在真实 Godot 工程中执行；
 - 写入权限和中断恢复缺少工程保障。
 
 结论：用户真正需要的不是更多文本，而是一个可靠研发闭环。
@@ -370,8 +372,8 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 - 单用户、单项目、单 Agent；
 - 文本工程文件；
 - Approval；
-- Docker 后端＋Windows Runner；
-- 不做任意 Shell 和复杂蓝图。
+- Docker 后端＋Engine Runner；
+- 不做任意 Shell 和复杂资产自动编辑。
 
 结论：通过范围收敛使产品能在个人项目中真正交付。
 
@@ -385,7 +387,7 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 → 生成计划
 → 人工批准
 → 修改 Agent Worktree
-→ UE 编译和测试
+→ Godot 项目验证、测试和导出
 → 展示 Diff、日志和测试报告
 ```
 
@@ -394,7 +396,7 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 展示：
 
 - 一次越界工具请求被阻止；
-- 一次编译失败后的根因诊断；
+- 一次 Godot 项目验证失败后的根因诊断；
 - 一次服务重启后的 Checkpoint 恢复。
 
 结论：需求不仅在成功路径满足，风险和失败路径也被产品化。
@@ -416,23 +418,23 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 
 ### 当前 M1.1 可以写
 
-> 基于 AI Agent 与 Coding Agent 岗位需求，完成 UE 游戏研发 Agent 的产品需求、状态机、工具安全、RAG、Eval 和部署架构设计，并将目标拆解为可验收的增量交付路线。
+> 基于 AI Agent 与 Coding Agent 岗位需求，完成 Godot 2D 游戏研发 Agent 的产品需求、状态机、工具安全、RAG、Eval 和部署架构设计，并将目标拆解为可验收的增量交付路线。
 
 ### 完成 M4 后可以写
 
-> 实现面向 UE 工程的项目知识检索与结构化计划流程，支持可追溯 Evidence、Context 预算、计划版本和人工审批。
+> 实现面向 Godot 工程的项目知识检索与结构化计划流程，支持可追溯 Evidence、Context 预算、计划版本和人工审批。
 
 ### 完成 M7 后可以写
 
-> 实现受控 Tool Calling 与 Windows Runner，打通代码补丁、Git Diff、UnrealBuildTool 编译和 UE Automation Test 的真实研发闭环。
+> 实现受控 Tool Calling 与跨平台 Engine Runner，打通 GDScript/场景补丁、Git Diff、Godot Headless 验证、测试 Harness 和白名单导出的真实研发闭环。
 
 ### 完成 M9 后可以写
 
-> 建立覆盖状态机、RAG、工具、安全、恢复和 UE 集成的分层 Eval，使用黄金数据集、Baseline 和发布 Gate 管理 Agent 质量。
+> 建立覆盖状态机、RAG、工具、安全、恢复和 Godot 集成的分层 Eval，使用黄金数据集、Baseline 和发布 Gate 管理 Agent 质量。
 
 ### 完成 M10 后可以写
 
-> 独立完成游戏研发 Agent 工作台，以真实 UE 项目验证“需求—检索—计划—审批—修改—编译—测试—评测”闭环，并通过断点恢复和安全红队用例证明稳定性。
+> 独立完成游戏研发 Agent 工作台，以真实 Godot 2D 项目验证“需求—检索—计划—审批—修改—引擎验证—测试—导出—评测”闭环，并通过断点恢复和安全红队用例证明稳定性。
 
 以上表述必须以实际完成的里程碑为准，不能提前使用。
 
@@ -444,7 +446,7 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 
 ### 问题
 
-AI 能生成 UE C++，但项目事实、修改权限、编译测试和失败恢复都需要开发者手工串联。
+AI 能生成 GDScript，但项目事实、修改权限、场景与资源边界、引擎验证、测试和失败恢复都需要开发者手工串联。
 
 ### 判断
 
@@ -452,11 +454,11 @@ AI 能生成 UE C++，但项目事实、修改权限、编译测试和失败恢�
 
 ### 方案
 
-以 `RunEngine` 管理多步状态，以 `ProjectKnowledge` 提供可追溯 RAG，以 `ToolExecutor` 统一安全工具，以 Windows Runner 接入 UE，以 Eval Gate 判断完成。
+以 `RunEngine` 管理多步状态，以 `ProjectKnowledge` 提供可追溯 RAG，以 `ToolExecutor` 统一安全工具，以 Engine Runner 接入 Godot，以 Eval Gate 判断完成。
 
 ### 验证
 
-使用确定性行为测试、工具契约、安全红队、真实 UE 编译测试和《潮汐叠岛》旗舰任务逐层验证。
+使用确定性行为测试、工具契约、安全红队、真实 Godot 项目验证/测试/导出和《潮汐叠岛》旗舰任务逐层验证。
 
 ### 结果
 
@@ -482,8 +484,9 @@ AI 能生成 UE C++，但项目事实、修改权限、编译测试和失败恢�
 | EVD-006 | 项目 RAG | M3 | 待产生 | Recall@K、Citation | C1 | 未开始 |
 | EVD-007 | 模型计划与 Approval | M4 | 待产生 | GOLD-002/003 | C1 | 未开始 |
 | EVD-008 | Tool Calling 与 Diff | M5 | 待产生 | TOOL Suite、Diff Artifact | C1 | 未开始 |
-| EVD-009 | Windows Runner | M6 | 待产生 | Runner 契约和恢复 | C1 | 未开始 |
-| EVD-010 | UE 编译与测试 | M7 | 待产生 | Build/Test Artifact | C1 | 未开始 |
+| EVD-G01 | Godot 2D P0 引擎迁移 | M1.1 | Godot 迁移提交 | ADR、全仓一致性检查、双轴审查 | C1 | 设计完成，待实现 |
+| EVD-009 | Engine Runner | M6 | 待产生 | Runner 契约和恢复 | C1 | 未开始 |
+| EVD-010 | Godot 验证、测试与导出 | M7 | 待产生 | Validate/Test/Export Artifact | C1 | 未开始 |
 | EVD-011 | 诊断与 Checkpoint | M8 | 待产生 | DIAG/RECOVERY Suite | C1 | 未开始 |
 | EVD-012 | Eval 与监控 | M9 | 待产生 | Baseline 报告 | C1 | 未开始 |
 | EVD-013 | 旗舰任务 | M10 | 待产生 | GOLD-012、演示视频 | C1 | 未开始 |

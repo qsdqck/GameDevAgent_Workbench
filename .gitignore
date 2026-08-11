@@ -54,11 +54,11 @@ Desktop.ini
 *.VC.db
 *.VC.opendb
 
-# Unreal Engine generated content
-**/Binaries/
-**/DerivedDataCache/
-**/Intermediate/
-**/Saved/
+# Godot generated content and local export secrets
+**/.godot/
+**/.import/
+**/exports/
+**/export_credentials.cfg
 
 # Local Runner state
 runner.local.*

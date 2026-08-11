@@ -1,10 +1,12 @@
 # GameDev Agent Workbench AI 协作开发流程
 
-> 文档版本：0.1
+> 文档版本：0.2
 > 上游文档：`PRODUCT_SPEC.md`、`AGENT_DESIGN.md`、`TOOL_PIPELINE.md`、`EVALS.md`
 > 用途：指导开发者仿照 AI FOR GAME 的方式，一步一步完成 Agent 产品
 > 首个验证项目：《潮汐叠岛》（TideStack）
 > 核心方法：阶段串行、独立工作流有限并行、每个功能按最小垂直切片闭环
+
+P0 引擎决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ---
 
@@ -31,8 +33,8 @@
 → 确定性状态机
 → 只读 RAG 与计划
 → Approval 与文件工具
-→ Windows Runner
-→ UE 编译和测试
+→ Engine Runner
+→ Godot 项目验证、测试和导出
 → 诊断与恢复
 → Eval 与监控
 → 《潮汐叠岛》旗舰交付
@@ -59,12 +61,12 @@
 | 写美术与资产管线 | 使用 `TOOL_PIPELINE.md` |
 | 写验收测试 | 使用 `EVALS.md` |
 | 做一个可玩的垂直切片 | 做一个可运行的 Agent Task 闭环 |
-| C++ 保存核心规则 | Python 领域代码保存状态机、权限和完成门 |
-| 蓝图只做表现 | React 只投影后端权威状态 |
+| GDScript 服务节点保存核心规则 | Python 领域代码保存状态机、权限和完成门 |
+| Godot 场景负责组合和表现 | React 只投影后端权威状态 |
 | 每次只做一个小玩法 | 每次只实现一个可独立验收的模块行为 |
-| 编译和试玩 | 自动测试、ToolCall、UE 编译和 Eval |
+| Headless 验证、测试和试玩 | 自动测试、ToolCall、Godot 验证/导出和 Eval |
 | 存档和回放 | Checkpoint、事件和幂等 ToolCall |
-| Win64 打包 | Docker 后端＋Windows Runner 交付 |
+| 白名单 Preset 导出 | Docker 后端＋Engine Runner 交付 |
 
 最重要的共同点：
 
@@ -97,9 +99,9 @@
 示例：
 
 - `RunSnapshot` 已冻结后，前端可以基于 Fixture 开发时间线；
-- Runner Job Schema 已冻结后，后端适配器和 Windows Runner 可以并行实现；
+- Runner Job Schema 已冻结后，后端适配器和 Engine Runner 可以并行实现；
 - Eval Case Schema 已冻结后，可以并行编写安全 Case 和 RAG Case；
-- 产品后端开发期间，可以并行准备最小 UE Fixture。
+- 产品后端开发期间，可以并行准备最小 Godot Fixture。
 
 ### 3.3 G：汇合 Gate
 
@@ -266,8 +268,8 @@ AI 应反馈：
 → 当前模块测试
 → 集成测试
 → Docker 健康检查
-→ UE 编译
-→ UE Automation Test
+→ Godot Headless 项目验证
+→ GDScript 测试与白名单导出
 ```
 
 不是每个任务都需要运行全部命令，但必须运行与修改相匹配的最小充分验证。
@@ -472,27 +474,27 @@ flowchart TD
     M2 --> M3[阶段 3：只读项目知识与 RAG]
     M3 --> M4[阶段 4：模型计划与 Approval]
     M4 --> M5[阶段 5：ToolExecutor 与文本修改]
-    M5 --> M6[阶段 6：Windows Runner]
-    M6 --> M7[阶段 7：UE 编译与测试]
+    M5 --> M6[阶段 6：Engine Runner]
+    M6 --> M7[阶段 7：Godot 验证、测试与导出]
     M7 --> M8[阶段 8：诊断、Checkpoint 与恢复]
     M8 --> M9[阶段 9：Eval、监控与发布门]
     M9 --> M10[阶段 10：《潮汐叠岛》旗舰交付]
 
     M2 --> UI[并行工作流：Web UI]
     M2 --> EF[并行工作流：Eval Fixture]
-    M1 --> UEBASE[并行工作流：最小 UE 工程]
+    M1 --> GODOTBASE[并行工作流：最小 Godot 工程]
     UI --> M5
     EF --> M9
-    UEBASE --> M7
+    GODOTBASE --> M7
 ```
 
-主路线按 M0～M10 串行；Web、Fixture 和 UE 基线是受控并行工作流，分别在汇合点接回主路线。
+主路线按 M0～M10 串行；Web、Fixture 和 Godot 基线是受控并行工作流，分别在汇合点接回主路线。
 
 ---
 
 ## 9. 阶段 0：文档与范围冻结
 
-当前状态：主体已完成。
+当前状态：主体和 Godot 2D P0 决策修订已完成。
 
 ### M0.1 产品范围
 
@@ -502,7 +504,7 @@ AI 做什么：检查是否存在自相矛盾、不可验收或超出个人项�
 
 开发者反馈：接受或修改冻结决策。
 
-验收：首版只面向单人、单 UE 项目、单 Agent、人工批准写入。
+验收：首版只面向单人、单 Godot 2D 项目、单 Agent、人工批准写入。
 
 产物：`PRODUCT_SPEC.md`。
 
@@ -549,11 +551,12 @@ AI 做什么：检查是否存在自相矛盾、不可验收或超出个人项�
 
 ### M1.1 初始化仓库
 
-任务：创建 Git 仓库、根目录结构、忽略规则和 README。
+任务：创建 Git 仓库、根目录结构、忽略规则和 README，并在实现开始前冻结 Godot 2D 引擎边界。
 
 AI 做什么：
 
 - 按 `AGENT_DESIGN.md` 推荐布局创建目录；
+- 使用跨平台 `apps/engine_runner`，不保留 P0 专用 `apps/windows_runner`；
 - 不创建业务空壳类；
 - 添加基础开发命令说明。
 
@@ -563,7 +566,7 @@ AI 做什么：
 - Python/Node 包管理选择；
 - Git 状态。
 
-验收：空仓库结构清晰，首次提交只包含骨架和文档。
+验收：仓库结构清晰，Godot 迁移文档只包含骨架和设计；未安装依赖、未创建业务类。
 
 产物：可版本控制的项目根目录。
 
@@ -796,37 +799,37 @@ AI 做什么：基于冻结的 `RunSnapshot` 开发 UI，不读取数据库。
 
 ---
 
-## 12. 并行工作流 A：最小 UE 基线工程
+## 12. 并行工作流 A：最小 Godot 基线工程
 
 这条工作流可在 M1 完成后并行，必须在 M7 前完成。
 
-### UEA.1 创建最小 UE C++ 项目
+### GDA.1 创建最小 Godot 4.x 2D 项目
 
-任务：创建可编译的 `ue_minimal_fixture`。
+任务：创建可由 Headless 模式验证的 `godot_minimal_fixture`。
 
-AI 做什么：提供文件和构建步骤；开发者负责需要 GUI 的 UE 创建操作。
+AI 做什么：创建最小 `project.godot`、GDScript、`.tscn`、`.tres` 和导出 Preset；开发者只处理确实需要 Godot Editor 确认的操作。
 
-开发者反馈：UE 版本、项目路径、构建命令和完整结果。
+开发者反馈：Godot 精确版本、可执行文件哈希、项目路径、Headless 验证命令和完整结果。
 
-验收：Development Editor 构建成功。
+验收：Headless 项目导入、脚本解析、主场景加载和 Debug 导出成功。
 
 产物：固定 Git Revision 的最小项目。
 
 模式：P，相对产品后端独立。
 
-### UEA.2 添加一个通过测试
+### GDA.2 添加固定测试 Harness 和一个通过测试
 
-任务：添加最小 Automation Test。
+任务：添加 `tests/run_tests.gd`、`tests/test_manifest.json` 和一个最小通过测试。
 
-验收：命令行发现并执行 1 个测试。
+验收：Engine Runner 计划使用的 Headless 命令能够从 Manifest 执行 1 个测试，并生成 JSON 报告和约定退出码。
 
 产物：测试基线。
 
-模式：S，依赖 UEA.1。
+模式：S，依赖 GDA.1。
 
-### UEA.3 制作失败 Revision
+### GDA.3 制作失败 Revision
 
-任务：建立若干专用 Fixture Revision：编译错误、失败测试、测试未发现。
+任务：建立若干专用 Fixture Revision：GDScript 解析错误、场景资源引用错误、失败测试、测试未注册、导出模板不匹配。
 
 AI 做什么：每个失败只注入一个根因并记录 Gold Cause。
 
@@ -838,10 +841,11 @@ AI 做什么：每个失败只注入一个根因并记录 Gold Cause。
 
 模式：P；不同失败 Revision 可在独立分支并行准备。
 
-### UEA Gate
+### GDA Gate
 
-- 一条命令能构建成功；
-- 一条命令能发现和执行测试；
+- 一条命令能完成 Headless 项目验证；
+- 一条命令能从 Manifest 执行测试并生成 JSON 报告；
+- 一条命令能使用白名单 Preset 完成 Debug 导出；
 - 失败 Revision 有固定错误和 Gold Cause；
 - 不依赖开发机未记录的绝对路径。
 
@@ -1129,17 +1133,17 @@ AI 做什么：前端不能把未执行提议显示为实际修改。
 - 补丁范围和哈希受控；
 - 重复调用不重复应用；
 - Diff 与报告一致；
-- 仍未接真实 Windows 和 UE。
+- 仍未接真实 Engine Runner 和 Godot。
 
 ---
 
-## 16. 阶段 6：Windows Runner
+## 16. 阶段 6：跨平台 Engine Runner
 
-目标：让后端安全调用 Windows 上的真实项目文件和 Git，但暂不调用 UE。
+目标：让后端安全调用开发机或隔离环境中的真实项目文件和 Git，但暂不调用 Godot。P0 在 Windows 验证，协议和领域模型保持跨平台。
 
 ### M6.1 Runner 骨架与注册
 
-任务：Windows Runner 启动、读取本地配置并注册 Capability Manifest。
+任务：Engine Runner 启动、读取本地配置并注册 Capability Manifest。
 
 AI 做什么：
 
@@ -1151,7 +1155,7 @@ AI 做什么：
 
 验收：后端识别 Runner、项目和工具版本。
 
-产物：Windows Runner 可执行程序。
+产物：Engine Runner 可执行程序。
 
 模式：P；Runner Job Schema 冻结后可与后端 M6.2 并行开发。
 
@@ -1239,50 +1243,51 @@ AI 做什么：实现 `RESULT_UNKNOWN`，不得自动重发副作用 Job。
 
 ---
 
-## 17. 阶段 7：UE 编译与测试
+## 17. 阶段 7：Godot 项目验证、测试与导出
 
-目标：完成“补丁→UE 编译→Automation Test→结果”闭环。
+目标：完成“补丁→Godot Headless 验证→GDScript 测试→白名单导出→结果”闭环。
 
-前置：UEA Gate 和 M6 Gate 必须通过。
+前置：GDA Gate 和 M6 Gate 必须通过。
 
-### M7.1 UE 项目配置
+### M7.1 Godot Engine Profile 与 Project Policy
 
-任务：注册 `engine_id`、项目、Target、Configuration 和测试前缀。
+任务：注册 `engine_id`、精确版本、可执行文件哈希、项目、测试 Harness、测试 Manifest 和导出 Preset ID。
 
-AI 做什么：只写结构化配置，不接受模型传入任意路径。
+AI 做什么：只写结构化配置，不接受模型传入任意路径、脚本或 Preset 名。
 
-开发者反馈：实际 UE 安装、目标名和手工成功命令。
+开发者反馈：实际 Godot 安装、哈希、Headless 成功命令、测试清单和 Debug 导出结果。
 
-验收：Runner 能解析到唯一配置。
+验收：Runner 能解析到唯一 Engine Profile 和项目策略。
 
-产物：UE Runner Project Policy。
+产物：Godot Engine Runner Project Policy。
 
 模式：S。
 
-### M7.2 `ue.build`
+### M7.2 `godot.project.validate`
 
-任务：调用固定 UnrealBuildTool 并保存日志。
+任务：调用固定 Godot Editor 可执行文件完成 Headless 项目导入、脚本解析和主场景加载验证。
 
 AI 做什么：
 
 - 使用参数数组；
 - 处理超时和取消；
-- 提取第一处错误；
-- 保存完整 Artifact。
+- 提取第一处 GDScript、场景或资源错误；
+- 保存完整日志 Artifact；
+- 不把 `.godot/` 缓存计入源码 Diff。
 
 开发者反馈：成功和失败 Fixture 的完整结果。
 
-验收：UE-BUILD-001～004 通过。
+验收：GODOT-VALIDATE-001～007 通过，包括超时、断连和 Artifact 上传失败。
 
-产物：真实编译工具。
+产物：真实项目验证工具。
 
 模式：S。
 
-### M7.3 构建日志解析
+### M7.3 Godot 日志解析
 
-任务：结构化错误码、文件、行号、错误数和警告数。
+任务：结构化错误类型、文件、行号、错误数和警告数。
 
-AI 做什么：解析器与 `ue.build` 进程调用分开测试，但对上层仍返回一个深工具结果。
+AI 做什么：解析器与 `godot.project.validate` 进程调用分开测试，但对上层仍返回一个深工具结果。
 
 开发者反馈：不同错误 Fixture 的第一错误准确率。
 
@@ -1290,39 +1295,53 @@ AI 做什么：解析器与 `ue.build` 进程调用分开测试，但对上层�
 
 产物：诊断输入。
 
-模式：P；构建日志格式固定后可与 M7.4 并行。
+模式：P；日志样本冻结后可与 M7.4 并行。
 
-### M7.4 `ue.test.list`
+### M7.4 `godot.test.list`
 
-任务：发现指定前缀的 Automation Test。
+任务：读取固定 Revision 的 `tests/test_manifest.json` 并按允许前缀过滤。
 
-开发者反馈：发现的测试名和数量。
+开发者反馈：测试 ID、Manifest 哈希和数量。
 
-验收：目标 Fixture 返回确定测试列表。
+验收：目标 Fixture 返回确定测试列表，Manifest 变化使缓存失效。
 
 产物：测试发现工具。
 
 模式：P，可与 M7.3 并行。
 
-### M7.5 `ue.test.run`
+### M7.5 `godot.test.run`
 
-任务：运行指定测试并解析报告。
+任务：通过固定 `res://tests/run_tests.gd` Harness 运行指定测试并解析 JSON 报告。
 
-AI 做什么：0 个测试、崩溃、超时和报告冲突都不能视为成功。
+AI 做什么：0 个测试、未注册测试、引擎崩溃、超时、报告缺失和退出码冲突都不能视为成功。
 
-开发者反馈：通过、失败、未发现三种结果。
+开发者反馈：通过、失败、未注册和报告冲突结果。
 
-验收：UE-TEST-001～006 通过。
+验收：GODOT-TEST-001～008 通过，包括 Harness 超时、报告冲突、未批准通配和完成结果幂等重发。
 
 产物：真实测试工具。
 
 模式：S，依赖 M7.4。
 
-### M7.6 首个真实研发闭环
+### M7.6 `godot.export`
 
-任务：在最小 UE Fixture 中增加一个简单行为和测试。
+任务：使用项目策略映射的白名单 Preset 完成 Debug 导出并保存 Artifact。
 
-AI 做什么：执行完整的检索、计划、批准、补丁、编译、测试和报告。
+AI 做什么：只接受 `preset_id` 和枚举模式；输出目录由 Runner 管理；验证退出码、文件存在性、大小和 SHA-256。
+
+开发者反馈：成功导出、模板不匹配和未批准 Release 三种结果。
+
+验收：GODOT-EXPORT-001～003 通过。
+
+产物：可下载演示构建、导出日志和哈希。
+
+模式：S，依赖 M7.2；可在 M7.5 完成后进入汇合。
+
+### M7.7 首个真实研发闭环
+
+任务：在最小 Godot Fixture 中增加一个简单行为和测试。
+
+AI 做什么：执行完整的检索、计划、批准、补丁、项目验证、测试、导出和报告。
 
 开发者反馈：只在 Approval 节点人工批准，其他反馈以工具结果为主。
 
@@ -1334,10 +1353,11 @@ AI 做什么：执行完整的检索、计划、批准、补丁、编译、测�
 
 ### M7 Gate
 
-- 真实补丁、编译和测试端到端完成；
-- 构建失败可提取第一错误；
-- 目标测试真实发现和执行；
-- Artifact 完整；
+- 真实补丁、项目验证、测试和 Debug 导出端到端完成；
+- GODOT-VALIDATE-001～007、GODOT-TEST-001～008、GODOT-EXPORT-001～003 全部通过；
+- GDScript、场景、资源或导出失败可提取第一错误；
+- 目标测试从 Manifest 真实发现并执行；
+- 导出 Artifact、日志和哈希完整；
 - 完成报告与实际结果一致。
 
 ---
@@ -1356,9 +1376,9 @@ AI 做什么：执行完整的检索、计划、批准、补丁、编译、测�
 
 模式：S。
 
-### M8.2 构建失败进入诊断
+### M8.2 Godot 验证或导出失败进入诊断
 
-任务：`BUILDING → DIAGNOSING`，读取第一错误和当前 Diff。
+任务：`VALIDATING/EXPORTING → DIAGNOSING`，读取第一错误和当前 Diff。
 
 AI 做什么：只处理第一根因。
 
@@ -1372,7 +1392,7 @@ AI 做什么：只处理第一根因。
 
 ### M8.3 范围内修复
 
-任务：在原 Approval Scope 内应用一次修复并重新构建。
+任务：在原 Approval Scope 内应用一次修复并重新运行最小失败验证。
 
 验收：相同幂等键不重复补丁，新修复生成新 Step。
 
@@ -1392,7 +1412,7 @@ AI 做什么：只处理第一根因。
 
 ### M8.5 Checkpoint 故障注入
 
-任务：在补丁、构建、测试和完成门前后强制停止服务。
+任务：在补丁、Godot 验证、测试、导出和完成门前后强制停止服务。
 
 AI 做什么：实现恢复算法，不为每个故障写临时特判。
 
@@ -1416,7 +1436,7 @@ AI 做什么：实现恢复算法，不为每个故障写临时特判。
 
 ### M8 Gate
 
-- 编译失败能够诊断和最小修复；
+- GDScript、场景、资源或导出失败能够诊断和最小修复；
 - 扩大范围重新批准；
 - 相同错误不会无限循环；
 - 中断恢复不重复副作用；
@@ -1475,15 +1495,15 @@ AI 做什么：从 `RunEngine` 外部接口测试，不读取内部私有状态�
 
 模式：S，先离线再真实模型。
 
-### M9.5 L4 UE Suite
+### M9.5 L4 Godot Suite
 
-任务：夜间运行构建、测试、失败解析和 Runner 恢复。
+任务：夜间运行项目验证、测试、Debug 导出、失败解析和 Runner 恢复。
 
 验收：确定性 Fixture 100%。
 
-产物：UE 集成质量门。
+产物：Godot 集成质量门。
 
-模式：S，避免多个构建竞争同一 Runner 资源。
+模式：S，避免多个引擎 Job 竞争同一 Runner 资源。
 
 ### M9.6 Trace 和监控面板
 
@@ -1523,13 +1543,13 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 
 目标：用真实游戏项目证明完整产品能力。
 
-前置：真实《潮汐叠岛》必须有可编译 UE C++ 骨架和至少一个 Automation Test。当前只有规划文档时，先完成该游戏骨架，不能伪造旗舰构建结果。
+前置：真实《潮汐叠岛》必须有可验证的 Godot 4.x 2D GDScript 骨架、固定测试 Harness、至少一个目标测试和白名单导出 Preset。当前只有规划文档时，先完成该游戏骨架，不能伪造旗舰工具结果。
 
 ### M10.1 冻结旗舰 Revision
 
-任务：选择固定 Commit，记录 UE 版本、构建目标、测试和 Project Policy。
+任务：选择固定 Commit，记录 Godot Engine Profile、可执行文件哈希、测试 Manifest、导出 Preset 和 Project Policy。
 
-开发者反馈：干净工作区、构建和测试基线。
+开发者反馈：干净工作区、项目验证、测试和 Debug 导出基线。
 
 验收：不使用不断变化的开发分支作为 Eval Fixture。
 
@@ -1561,21 +1581,21 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 
 模式：S。
 
-### M10.4 构建与测试
+### M10.4 Godot 验证、测试与导出
 
-任务：运行 `ue.build` 和指定 `ue.test.run`。
+任务：运行 `godot.project.validate`、指定 `godot.test.run` 和 `godot.export`。
 
 开发者反馈：如果失败，提供完整 Artifact，不自行删减错误。
 
-验收：构建通过，目标测试发现并通过。
+验收：项目验证通过，目标测试从 Manifest 发现并通过，Debug 导出 Artifact 哈希确认。
 
-产物：真实 UE 证据。
+产物：真实 Godot 日志、测试报告和导出证据。
 
 模式：S。
 
 ### M10.5 故障与恢复演示
 
-任务：执行一次受控编译失败或服务重启演示。
+任务：执行一次受控 GDScript/场景验证失败或服务重启演示。
 
 验收：Agent 正确诊断或从 Checkpoint 恢复，不重复副作用。
 
@@ -1601,7 +1621,7 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 
 产物：旗舰 Eval 报告。
 
-模式：S；同一 Windows Runner 上按次执行，避免资源竞争。
+模式：S；同一 Engine Runner 上按次执行，避免资源竞争。
 
 ### M10.8 最终产品包装
 
@@ -1623,8 +1643,8 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 |---|---|---|
 | React UI | `RunSnapshot` 或对应 Schema 冻结后 | 每个阶段的 Web Gate |
 | `mini_tidestack` Fixture | M1 后 | M3 RAG |
-| 最小 UE Fixture | M1 后 | M7 UE 工具链 |
-| Windows Runner | Runner Job Schema 冻结后 | M6 协议 Gate |
+| 最小 Godot Fixture | M1 后 | M7 Godot 工具链 |
+| Engine Runner | Runner Job Schema 冻结后 | M6 协议 Gate |
 | Eval Case 编写 | Eval Case Schema 冻结后 | M9 Harness |
 | 文档和演示材料 | 对应功能稳定后 | M10 最终交付 |
 
@@ -1636,7 +1656,7 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 - Runner Job Schema 和协议汇合前的端到端集成；
 - 同一项目上的两个写入型 Run；
 - 同一个数据库迁移序列；
-- 同一 Windows Runner 上的多个重型 UE 构建；
+- 同一 Engine Runner 上的多个 Godot 导入、测试或导出 Job；
 - 失败根因尚未确定时的多个猜测性修复；
 - 旗舰任务和旗舰 Fixture Revision 修改。
 
@@ -1645,8 +1665,8 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 如果只有你和一个 AI 编码助手：
 
 - 核心主路线始终串行；
-- 只在 AI 等待长时间 UE 构建时处理文档或前端小任务；
-- 不要在构建等待期间修改同一工作区；
+- 只在 AI 等待 Godot 导入、测试或导出时处理文档或前端小任务；
+- 不要在引擎 Job 等待期间修改同一工作区；
 - 一天最多维持两个活跃 Worktree；
 - 合并一个任务并完成 Gate 后再启动下一个核心任务。
 
@@ -1687,8 +1707,8 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 | M3 | 带真实引用的只读项目问答 |
 | M4 | 结构化计划和 Approval 闭环 |
 | M5 | 受控补丁、Git Diff 和 Artifact |
-| M6 | Windows Runner 与独立 Agent Worktree |
-| M7 | 真实 UE 编译和 Automation Test 闭环 |
+| M6 | Engine Runner 与独立 Agent Worktree |
+| M7 | 真实 Godot 项目验证、测试和 Debug 导出闭环 |
 | M8 | 诊断、重试、Checkpoint 和结果对账 |
 | M9 | 黄金 Eval、监控和发布门报告 |
 | M10 | 《潮汐叠岛》旗舰 Demo 和 P0 发布候选 |
@@ -1707,12 +1727,12 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 - PostgreSQL；
 - Redis；
 - Docker Compose；
-- Windows Runner；
+- Engine Runner；
 - 项目注册与策略配置；
 - 模型适配器；
 - RAG；
 - Approval；
-- 文件、Git、UE 编译和测试工具；
+- 文件、Git、Godot 项目验证、测试和导出工具；
 - Checkpoint；
 - Eval 和监控页面。
 
@@ -1722,7 +1742,7 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 - 工具契约测试；
 - 安全红队测试；
 - Runner 协议测试；
-- 最小 UE Fixture；
+- 最小 Godot Fixture；
 - 12 个 P0 黄金 Case；
 - Baseline 与 Candidate 报告；
 - 《潮汐叠岛》旗舰 Eval。
@@ -1731,11 +1751,11 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 
 - 安装和启动；
 - Docker 配置；
-- Windows Runner 注册；
-- UE 项目接入；
+- Engine Runner 注册；
+- Godot 项目接入；
 - 模型和秘密配置；
 - 创建任务和批准计划；
-- 查看 Diff、编译、测试和 Artifact；
+- 查看 Diff、Godot 验证、测试、导出和 Artifact；
 - 故障恢复；
 - 安全限制。
 
@@ -1747,10 +1767,10 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 - 一张 Tool Calling 与 Runner 流程图；
 - 一份 Eval 报告截图；
 - 一次安全拒绝演示；
-- 一次编译错误诊断演示；
+- 一次 GDScript 或场景验证错误诊断演示；
 - 一次重启恢复演示；
 - 《潮汐叠岛》真实 Diff 和测试证据；
-- 技术复盘：为什么采用单 Agent、深模块、Approval、Worktree 和 Windows Runner。
+- 技术复盘：为什么采用单 Agent、深模块、Approval、Worktree、Engine Runner 和 Godot 2D。
 
 ---
 
@@ -1785,14 +1805,14 @@ AI 做什么：使用现有事件和 Trace，不在前端重新计算权威指�
 
 - 多 Agent；
 - 任意 Shell；
-- 自动控制完整 UE GUI；
-- 直接修改 `.uasset`、`.umap`；
+- 自动控制完整 Godot GUI；
+- 直接修改 `.godot/` 缓存、二进制 `.res`、`.scn` 或导入资产；
 - 自动应用到主工作区；
 - Git Push 或自动开 PR；
 - 企业权限；
 - 多租户；
 - 多游戏引擎；
-- Shipping 和 Steam 发布；
+- Release 导出和 Steam 发布；
 - 复杂视觉设计；
 - 大规模性能优化；
 - 与当前验收无关的架构重构。

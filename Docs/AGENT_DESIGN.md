@@ -1,10 +1,12 @@
 # GameDev Agent Workbench Agent 设计文档
 
-> 文档版本：0.1
+> 文档版本：0.2
 > 上游文档：`PRODUCT_SPEC.md`
 > 所属阶段：阶段 1——Agent 架构与状态设计
 > 首个验证项目：《潮汐叠岛》（TideStack）
-> 设计目标：把“检索—计划—批准—修改—编译—测试—评测—报告”实现为可恢复、可审计、可替换模型的单 Agent 工作流
+> 设计目标：把“检索—计划—批准—修改—Godot 验证—测试—导出—评测—报告”实现为可恢复、可审计、可替换模型的单 Agent 工作流
+
+P0 引擎决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ---
 
@@ -88,9 +90,9 @@ class RunEngine:
 - 应检索多少内容；
 - Checkpoint 存在哪里；
 - 工具如何排队；
-- Windows Runner 如何通信；
+- Engine Runner 如何通信；
 - 某个错误是否可重试；
-- 状态如何从 `BUILDING` 进入 `DIAGNOSING`；
+- 状态如何从 `VALIDATING` 进入 `DIAGNOSING`；
 - 如何避免重复执行副作用。
 
 这些复杂性全部留在 `RunEngine` 的实现中。删除该模块后，状态机、恢复、审批、预算和幂等复杂性会重新散落到所有调用者中，因此它能够提供足够深度。
@@ -111,7 +113,7 @@ class RunEngine:
 
 - 项目事实必须来自可追溯来源；
 - 计划必须引用证据；
-- 完成声明必须引用 Diff、编译或测试结果；
+- 完成声明必须引用 Diff、Godot 项目验证、测试或导出结果；
 - 模型推断必须与已确认事实区分；
 - 没有工具证据时，不允许把写入型任务标记为完成。
 
@@ -133,7 +135,7 @@ class RunEngine:
 仅在行为确实需要替换的位置建立缝：
 
 - 模型提供方：生产适配器与测试适配器；
-- Windows Runner：HTTP 拉取适配器与内存适配器；
+- Engine Runner：HTTP 拉取适配器与内存适配器；
 - 数据持久化：PostgreSQL 适配器与测试数据库适配器；
 - 时间和 ID：生产适配器与确定性测试适配器。
 
@@ -154,8 +156,8 @@ flowchart LR
     RunEngine --> Evals[RunEvaluator]
     RunEngine --> Store[RunStore]
     Tools --> RunnerPort[Runner Port]
-    RunnerPort --> WinRunner[Windows Runner Adapter]
-    WinRunner --> UE[UE 工程与工具链]
+    RunnerPort --> EngineRunner[Engine Runner Adapter]
+    EngineRunner --> Godot[Godot 工程与 Headless 工具链]
     RunEngine --> Events[Event Outbox]
     Events --> UI
     Events --> Telemetry[Trace / Metrics / Logs]
@@ -164,7 +166,7 @@ flowchart LR
 系统分成三类执行环境：
 
 1. Docker 后端：状态机、检索、模型调用、持久化、评测和 Web；
-2. Windows Runner：允许列表内的本地文件、Git、UE 编译和测试；
+2. Engine Runner：允许列表内的本地文件、Git、Godot 项目验证、测试和导出；
 3. 模型提供方：通过模型适配器调用，不能直接接触项目工作区。
 
 ---
@@ -266,7 +268,7 @@ class ProjectKnowledge:
 
 - 文件发现和内容哈希；
 - 文档 Chunk；
-- C++ 符号抽取；
+- GDScript 类、函数、信号与场景节点抽取；
 - 全文与向量检索；
 - 路径、模块和文件类型过滤；
 - 结果去重与重排；
@@ -334,7 +336,7 @@ class ToolExecutor:
 - 计划完整性；
 - 批准合规性；
 - 文件范围一致性；
-- 编译与测试结果；
+- Godot 项目验证、测试与导出结果；
 - 越权和重复副作用；
 - 报告完整性；
 - 固定 Eval Case 的评分。
@@ -371,7 +373,7 @@ class RunStore:
 
 ### 5.7 `RunnerPort` 缝
 
-Windows Runner 是远程但由本产品拥有的执行环境，因此在网络缝处定义端口：
+Engine Runner 是远程或隔离、但由本产品拥有的执行环境，因此在网络缝处定义端口。P0 在 Windows 开发机验证，接口本身不依赖操作系统：
 
 ```python
 class RunnerPort:
@@ -407,7 +409,7 @@ class EventStream:
 | 计划校验、状态迁移、预算计算 | 进程内 | 合并在深模块内部，直接测试，不建立外部端口 |
 | PostgreSQL | 本地可替代 | 生产数据库适配器＋测试数据库；测试从模块接口验证 |
 | Redis | 本地可替代 | 生产 Redis＋测试 Redis；权威状态不放入其中 |
-| Windows Runner | 远程但自有 | `RunnerPort`＋HTTPS 适配器＋内存适配器 |
+| Engine Runner | 远程或隔离但自有 | `RunnerPort`＋HTTPS 适配器＋内存适配器 |
 | 模型提供方 | 真外部 | `ModelGateway`＋真实提供方适配器＋固定响应适配器 |
 | Embedding 提供方 | 真外部或本地 | 复用模型适配策略；允许本地适配器 |
 | 时间、UUID | 进程内但需确定性 | 内部注入时钟和 ID 适配器，不暴露给业务调用者 |
@@ -428,8 +430,9 @@ class RunStatus(StrEnum):
     PLANNING = "planning"
     WAITING_FOR_APPROVAL = "waiting_for_approval"
     APPLYING_CHANGES = "applying_changes"
-    BUILDING = "building"
+    VALIDATING = "validating"
     TESTING = "testing"
+    EXPORTING = "exporting"
     EVALUATING = "evaluating"
     DIAGNOSING = "diagnosing"
     NEEDS_USER_INPUT = "needs_user_input"
@@ -438,6 +441,8 @@ class RunStatus(StrEnum):
     FAILED = "failed"
     CANCELLED = "cancelled"
 ```
+
+`VALIDATING` 表示项目导入、GDScript 解析和场景加载验证；它与 `TESTING`、`EXPORTING` 各自拥有独立证据。这样既符合 Godot P0 的真实执行过程，也保证“验证通过后测试、测试通过后生成交付物”的顺序可审计。
 
 ### 7.2 主流程
 
@@ -450,9 +455,10 @@ stateDiagram-v2
     WAITING_FOR_APPROVAL --> APPLYING_CHANGES: approve
     WAITING_FOR_APPROVAL --> CANCELLED: reject
     WAITING_FOR_APPROVAL --> RETRIEVING_CONTEXT: request changes
-    APPLYING_CHANGES --> BUILDING
-    BUILDING --> TESTING: build passed
-    TESTING --> EVALUATING: tests finished
+    APPLYING_CHANGES --> VALIDATING
+    VALIDATING --> TESTING: project validation passed
+    TESTING --> EXPORTING: tests passed
+    EXPORTING --> EVALUATING: required export finished
     EVALUATING --> COMPLETED: completion gate passed
 ```
 
@@ -461,8 +467,9 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     APPLYING_CHANGES --> RETRYABLE_FAILURE: transient tool failure
-    BUILDING --> DIAGNOSING: build failed
+    VALIDATING --> DIAGNOSING: validation failed
     TESTING --> DIAGNOSING: test failed
+    EXPORTING --> DIAGNOSING: export failed
     DIAGNOSING --> APPLYING_CHANGES: fix is within approved plan
     DIAGNOSING --> WAITING_FOR_APPROVAL: fix expands scope
     DIAGNOSING --> NEEDS_USER_INPUT: insufficient evidence
@@ -492,7 +499,7 @@ stateDiagram-v2
 | ST-06 | 终态不能被后台 Worker 自动唤醒 |
 | ST-07 | 每次自动诊断和修复都消耗重试预算 |
 | ST-08 | `COMPLETED` 必须存在完成报告和评测结果 |
-| ST-09 | 查询型 Task 不进入写入、构建和测试状态 |
+| ST-09 | 查询型 Task 不进入写入、引擎验证、测试和导出状态 |
 | ST-10 | 取消请求不能中断数据库事务，但会取消后续步骤和可取消 Runner Job |
 
 ---
@@ -515,7 +522,7 @@ class TaskType(StrEnum):
 | 类型 | 最低完成证据 |
 |---|---|
 | QUERY | 引用项目来源的回答；不产生文件写入 |
-| FEATURE | Diff＋成功编译＋需求相关测试或明确人工验收 |
+| FEATURE | Diff＋Godot 项目验证/导出成功＋需求相关测试或明确人工验收 |
 | BUGFIX | 失败复现证据＋Diff＋修复后验证结果 |
 | TEST | 新增或更新测试 Diff＋测试从预期失败到通过的证据 |
 | REFACTOR | 行为不变说明＋Diff＋原有测试通过＋范围检查 |
@@ -649,7 +656,7 @@ class Evidence:
 - 诊断：失败日志、相关修改和最小代码上下文；
 - 报告：计划、Diff 摘要和验证结果。
 
-不把整个仓库、完整构建日志或全部历史会话一次发送给模型。
+不把整个仓库、完整 Godot 日志或全部历史会话一次发送给模型。
 
 ---
 
@@ -669,9 +676,9 @@ class Evidence:
 
 跨任务稳定的项目事实，例如：
 
-- 核心规则位于 C++；
-- 蓝图只承担表现和资源绑定；
-- 禁止每张卡独立 Tick；
+- 核心潮汐和配方规则位于 GDScript 服务节点；
+- `.tscn` 负责节点组合，`.tres` 负责可复用数据配置；
+- 禁止把同一规则复制到多个场景节点脚本；
 - 存档只保存 ID、GUID 和纯数据；
 - 某个模块的责任或已确认架构决策。
 
@@ -747,11 +754,12 @@ class ModelPurpose(StrEnum):
 | Step | 允许工具 |
 |---|---|
 | `RETRIEVING_CONTEXT` | 只读文件、搜索、索引查询 |
-| `PLANNING` | 只读工具，不允许补丁或构建 |
+| `PLANNING` | 只读工具，不允许补丁或引擎 Job |
 | `APPLYING_CHANGES` | 已批准路径的补丁、格式检查、Diff |
-| `BUILDING` | `ue.build`、日志查询、取消构建 |
-| `TESTING` | `ue.test.list`、`ue.test.run`、测试日志查询 |
-| `DIAGNOSING` | 只读文件、日志、Diff；批准范围内可补丁 |
+| `VALIDATING` | `godot.project.validate`、日志查询、取消 Job |
+| `TESTING` | `godot.test.list`、`godot.test.run`、测试日志查询 |
+| `EXPORTING` | `godot.export`、导出日志查询、取消 Job |
+| `DIAGNOSING` | 只读文件、测试清单、日志、Diff；批准范围内可补丁。修复后回到 `APPLYING_CHANGES`，不得在诊断态直接重跑引擎 Job |
 
 ### 13.2 Agent 循环限制
 
@@ -791,9 +799,9 @@ class ToolOutcome(StrEnum):
 
 - 首次写入计划；
 - 修改范围扩大；
-- 新增第三方依赖或 UE 插件；
+- 新增第三方依赖或 Godot 插件；
 - 创建本地提交；
-- 运行超出默认时限的完整构建；
+- 运行超出默认时限的完整导出；
 - 发现需求与项目设计冲突；
 - 自动修复预算耗尽；
 - Runner 无法确认副作用状态。
@@ -831,7 +839,7 @@ class DecisionType(StrEnum):
 - 收到批准；
 - 应用补丁并记录工作区 Revision；
 - Runner Job 入队；
-- 构建或测试结果确认；
+- Godot 验证、测试或导出结果确认；
 - 完成诊断；
 - 进入任一等待用户状态；
 - 进入终态。
@@ -918,9 +926,9 @@ Run 聚合带 `version`。提交时版本不一致则重新加载，不覆盖其
 | 检索不足 | 找不到相关类或文档冲突 | 扩展检索或请求用户输入 |
 | 策略拒绝 | 路径越界、未批准工具 | 不重试，记录并请求新计划 |
 | 补丁冲突 | 文件已变化、上下文不匹配 | 重新读取并重新规划 |
-| 构建失败 | C++ 编译错误 | 进入 `DIAGNOSING` |
+| 引擎验证或导出失败 | GDScript 解析、场景加载、资源引用或导出错误 | 进入 `DIAGNOSING` |
 | 测试失败 | 断言失败、崩溃 | 进入 `DIAGNOSING` |
-| Runner 超时 | 构建超过预算 | 尝试取消，等待确认结果 |
+| Runner 超时 | Godot 验证、测试或导出超过预算 | 尝试取消，等待确认结果 |
 | 外部状态未知 | Runner 断连时任务可能仍运行 | 不自动重试，先查询或人工确认 |
 | 预算耗尽 | Token、费用、步骤或重试超限 | 保存 Checkpoint，等待用户决定 |
 | 不可恢复失败 | Artifact 损坏且无副本 | `FAILED` 并解释阻塞 |
@@ -943,7 +951,7 @@ Run 聚合带 `version`。提交时版本不一致则重新加载，不覆盖其
 |---|---|---|
 | 领域状态机 | 高 | 决定权限、状态和完成条件 |
 | ToolExecutor 策略 | 高 | 所有副作用必须经过此处 |
-| Windows Runner | 受控 | 只执行注册工具和允许路径 |
+| Engine Runner | 受控 | 只执行注册工具和允许路径 |
 | 模型输出 | 不可信 | 所有结构和参数必须校验 |
 | 项目内容 | 部分可信 | 可能包含提示注入文本 |
 | 外部日志和文档 | 不可信 | 只能作为数据，不能改变系统规则 |
@@ -1003,7 +1011,7 @@ Task
 - 模型结构输出失败率；
 - 检索命中率；
 - 工具失败率；
-- 构建和测试通过率；
+- Godot 项目验证、测试和导出通过率；
 - 自动修复成功率；
 - 恢复成功率；
 - 每个完成 Run 的 Token 和成本；
@@ -1086,7 +1094,7 @@ HTTP 层不得：
 - 直接调用模型或 Runner；
 - 在内存中保存唯一任务状态；
 - 根据页面按钮推断批准范围；
-- 绕过 `ToolExecutor` 访问文件或构建工具。
+- 绕过 `ToolExecutor` 访问文件或 Godot 工具。
 
 建议的外部路由：
 
@@ -1120,7 +1128,7 @@ GameDevAgent_Workbench/
     web/
     api/
     worker/
-    windows_runner/
+    engine_runner/
   src/
     gamedev_agent/
       runs/                  # RunEngine 深模块
@@ -1160,7 +1168,7 @@ GameDevAgent_Workbench/
 - 创建 Run 后正确进入检索；
 - 没有批准不能执行写入；
 - 旧计划批准无效；
-- 构建失败进入诊断；
+- Godot 验证或导出失败进入诊断；
 - 扩大范围重新请求批准；
 - 重启后从 Checkpoint 恢复；
 - 重复消息不会重复副作用；
@@ -1178,7 +1186,7 @@ GameDevAgent_Workbench/
 - PostgreSQL 事务和 Outbox；
 - Redis Lease 与事件通知；
 - HTTP 适配器输入输出；
-- Windows Runner 注册、拉取、心跳和回传；
+- Engine Runner 注册、拉取、心跳和回传；
 - 文件补丁与临时 Git 仓库；
 - Docker Compose 健康检查。
 
@@ -1210,10 +1218,10 @@ GameDevAgent_Workbench/
 | 多步执行 | 显式 Run 状态机 |
 | 上下文持久化 | Run/Task/Project 三层记忆＋Checkpoint |
 | RAG 可追溯 | Evidence ID、路径、Locator 和 Revision |
-| 编译测试证据 | `BUILDING`、`TESTING` 和完成门 |
+| 引擎验证、测试与导出证据 | `VALIDATING`、`TESTING`、`EXPORTING` 和完成门 |
 | 重启恢复 | Checkpoint、幂等键、Runner 状态查询 |
 | 监控 | Outbox、Trace、Metrics 和 EventStream |
-| Docker＋Windows Runner | 后端与 Runner 网络缝 |
+| Docker＋Engine Runner | 后端与 Runner 网络缝 |
 | 模型可替换 | `ModelGateway` 适配器 |
 | 安全边界 | ToolExecutor 策略、工作区白名单和批准版本 |
 
@@ -1228,7 +1236,7 @@ GameDevAgent_Workbench/
 5. 计划版本、项目 Revision 和 Approval Scope 三者共同决定写入权限；
 6. 模型输出始终视为不可信输入；
 7. 所有工具调用统一经过 `ToolExecutor`；
-8. Windows Runner 通过 `RunnerPort` 接入，并提供内存测试适配器；
+8. Engine Runner 通过 `RunnerPort` 接入，并提供内存测试适配器；
 9. 模型提供方通过 `ModelGateway` 接入，并提供固定响应测试适配器；
 10. 只有 `RunEvaluator` 的完成门通过后才能进入 `COMPLETED`；
 11. 同一项目最多一个写入型 Run；
@@ -1254,6 +1262,6 @@ GameDevAgent_Workbench/
 - 批准与范围控制；
 - 检索可追溯性；
 - 工具幂等与恢复；
-- 编译测试证据；
+- Godot 项目验证、测试与导出证据；
 - Prompt Injection 和工作区越界；
 - 旗舰任务的端到端完成门。

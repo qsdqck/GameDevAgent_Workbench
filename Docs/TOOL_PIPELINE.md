@@ -1,10 +1,12 @@
 # GameDev Agent Workbench 工具管线设计
 
-> 文档版本：0.1
+> 文档版本：0.2
 > 上游文档：`PRODUCT_SPEC.md`、`AGENT_DESIGN.md`
-> 所属阶段：阶段 1——真实工具调用与 Windows Runner 设计
+> 所属阶段：阶段 1——真实工具调用与 Engine Runner 设计
 > 首个验证项目：《潮汐叠岛》（TideStack）
-> 设计目标：让 Agent 以结构化、受控、可审计、可恢复的方式调用文件、Git、UE 编译和测试工具
+> 设计目标：让 Agent 以结构化、受控、可审计、可恢复的方式调用文件、Git、Godot 项目验证、测试和导出工具
+
+P0 引擎决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ---
 
@@ -17,9 +19,9 @@
 - `ToolExecutor` 的验证和执行管线；
 - 工具风险等级和批准规则；
 - 工作区沙盒和路径安全；
-- Windows Runner 的注册、拉取、执行和回传协议；
+- Engine Runner 的注册、拉取、执行和回传协议；
 - 工具幂等、超时、取消和结果未知处理；
-- 文件、Git、UE 构建、UE 测试和报告工具的契约；
+- 文件、Git、Godot 项目验证、测试、导出和报告工具的契约；
 - Artifact、日志、脱敏和审计；
 - 工具契约测试和 P0 验收标准。
 
@@ -35,13 +37,13 @@
 
 ```json
 {
-  "tool_name": "ue.build",
+  "tool_name": "godot.project.validate",
   "tool_version": "1.0",
   "input": {
     "project_id": "tidestack",
-    "target": "TideStackEditor",
-    "platform": "Win64",
-    "configuration": "Development"
+    "engine_id": "godot4-main",
+    "project_file": "project.godot",
+    "validation_mode": "import_and_parse"
   }
 }
 ```
@@ -52,7 +54,7 @@
 - 自定义可执行文件路径；
 - 任意工作目录；
 - 任意环境变量；
-- 未登记的 UE 命令行参数；
+- 未登记的 Godot 命令行参数；
 - 包含管道、重定向、命令替换或通配展开的脚本。
 
 ### 2.2 所有副作用经过一个深模块
@@ -80,14 +82,14 @@ Web、Worker、模型适配器和评测代码不得绕过它直接访问 Runner�
 
 ### 2.3 Runner 主动拉取任务
 
-Docker 后端不直接远程执行 Windows 命令。Windows Runner 主动建立 HTTPS 连接、拉取已批准任务、执行注册工具并回传结果。
+Docker 后端不直接远程执行开发机命令。Engine Runner 主动建立 HTTPS 连接、拉取已批准任务、执行注册工具并回传结果。P0 在 Windows 开发机验证，但协议不绑定操作系统。
 
 这样可以：
 
-- 避免对外暴露 Windows 远程执行端口；
+- 避免对外暴露开发机远程执行端口；
 - 让 Runner 在本机再次检查权限；
 - 在网络中断时保留本地执行记录；
-- 让后端与 UE 安装路径解耦。
+- 让后端与 Godot 安装路径和宿主操作系统解耦。
 
 ### 2.4 写入发生在独立 Agent 工作区
 
@@ -98,7 +100,7 @@ Docker 后端不直接远程执行 Windows 命令。Windows Runner 主动建立 
 → 固定基线 Revision
 → Runner 创建独立 Agent 工作区
 → 在 Agent 工作区应用补丁
-→ 编译和测试
+→ Godot 项目验证、测试和导出
 → 生成最终 Diff / Patch Artifact
 → 由用户决定是否应用回主工作区
 ```
@@ -120,9 +122,9 @@ flowchart LR
     Executor --> Dispatch[Tool Dispatcher]
     Dispatch --> Backend[Backend Adapter]
     Dispatch --> RunnerPort[RunnerPort]
-    RunnerPort --> Runner[Windows Runner]
+    RunnerPort --> Runner[Engine Runner]
     Runner --> Workspace[Agent 工作区]
-    Runner --> UE[UE 工具链]
+    Runner --> Godot[Godot Headless 工具链]
     Backend --> Normalize[Result Normalizer]
     Runner --> Normalize
     Normalize --> Artifact[Artifact Store]
@@ -140,7 +142,7 @@ flowchart LR
 6. 检查风险等级和批准范围；
 7. 检查预算、调用次数和超时；
 8. 生成或查找幂等键；
-9. 分派到后端实现或 Windows Runner；
+9. 分派到后端实现或 Engine Runner；
 10. 标准化结果；
 11. 保存 ToolCall、Artifact、日志与指标；
 12. 返回 `RunEngine` 决定下一状态。
@@ -161,7 +163,7 @@ P0 namespace：
 
 - `fs`：文件和文本工作区；
 - `git`：版本控制只读与受控本地提交；
-- `ue`：Unreal Engine 构建和测试；
+- `godot`：Godot 项目验证、测试、导出和注册自动化；
 - `artifact`：结果产物读取；
 - `run`：Runner Job 状态查询与取消，仅由状态机调用。
 
@@ -174,8 +176,10 @@ fs.read
 fs.apply_patch
 git.status
 git.diff
-ue.build
-ue.test.run
+godot.project.validate
+godot.test.list
+godot.test.run
+godot.export
 ```
 
 ### 4.2 版本格式
@@ -190,6 +194,12 @@ ue.test.run
 ### 4.3 工具定义
 
 ```python
+class ArtifactPolicy(StrEnum):
+    NONE = "none"
+    OPTIONAL = "optional"
+    REQUIRED = "required"
+
+
 @dataclass(frozen=True)
 class ToolDefinition:
     name: str
@@ -316,8 +326,8 @@ class ToolRisk(StrEnum):
 |---|---|---|
 | R0 | 不改变项目状态 | 搜索、读取、Git Diff、读取日志 |
 | R1 | 在批准路径内产生可恢复文本修改 | 应用补丁、生成测试文件 |
-| R2 | 运行已注册程序，可能耗时或生成中间产物 | UE 编译、自动测试、格式检查 |
-| R3 | 对开发流程影响较大 | 本地提交、Shipping 构建、安装插件 |
+| R2 | 运行已注册程序，可能耗时或生成中间产物 | Godot 项目验证、目标测试、白名单导出 |
+| R3 | 对开发流程影响较大 | 本地提交、Release 导出、安装插件 |
 | R4 | 首版永远禁止 | Push、强制 Reset、Clean、删除分支、任意 Shell |
 
 ### 6.2 批准规则
@@ -377,7 +387,7 @@ class WorkspaceStatus(StrEnum):
     CREATING = "creating"
     READY = "ready"
     DIRTY = "dirty"
-    BUILDING = "building"
+    ENGINE_JOB_RUNNING = "engine_job_running"
     PRESERVED = "preserved"
     RELEASED = "released"
     ERROR = "error"
@@ -396,14 +406,14 @@ P0 不自动删除未确认的工作区。只有满足以下条件才允许释�
 
 ---
 
-## 8. Windows 路径安全
+## 8. 跨平台路径与 Godot 工程安全
 
 ### 8.1 路径输入规则
 
 Agent 工具只接受相对于 Agent Workspace 的 POSIX 风格相对路径，例如：
 
 ```text
-Source/TideStack/Tide/TideSubsystem.cpp
+scripts/tide/tide_service.gd
 ```
 
 拒绝：
@@ -412,22 +422,22 @@ Source/TideStack/Tide/TideSubsystem.cpp
 - `..`；
 - `~`；
 - 环境变量；
-- UNC 路径；
-- Windows 设备路径；
-- 备用数据流 `file.txt:stream`；
+- UNC 路径和 Windows 设备路径；
+- Windows 备用数据流 `file.txt:stream`；
 - 空路径段；
 - 控制字符；
-- 解析后经过符号链接或 Reparse Point 跳出工作区的路径。
+- 解析后经过符号链接、Junction 或 Reparse Point 跳出工作区的路径；
+- `.godot/`、导出目录或其他项目策略禁止目录。
 
 ### 8.2 规范化算法
 
 1. 验证输入是相对路径；
 2. 把 `/` 转换为平台分隔符；
-3. 拒绝保留设备名；
+3. 按 Runner 操作系统拒绝保留设备名和非法字符；
 4. 与 Runner 记录的工作区根目录组合；
 5. 获取规范化绝对路径；
-6. 逐级检查 Reparse Point；
-7. 使用不区分大小写的路径比较确认仍在工作区内；
+6. 逐级检查符号链接、Junction 和 Reparse Point；
+7. 使用目标操作系统的路径大小写规则确认仍在工作区内；
 8. 检查扩展名和项目策略；
 9. 检查 Approval Scope；
 10. 执行前再次确认。
@@ -437,14 +447,12 @@ Source/TideStack/Tide/TideSubsystem.cpp
 默认允许：
 
 ```text
-.h .hpp .cpp .cc .cxx
-.Build.cs .Target.cs
-.ini
-.md .txt .json .yaml .yml
-.py
+.gd .tscn .tres
+.cfg .md .txt .json .csv .yaml .yml
+project.godot
 ```
 
-`.py` 只允许写入已配置的编辑器自动化目录，不能写入任意启动目录。二进制文件、`.uasset` 和 `.umap` 默认拒绝。
+`project.godot` 通过精确文件名允许，不按无扩展名文件普遍放行。二进制 `.res`、`.scn`、图片、音频、字体、插件二进制、`.godot/` 导入缓存和导出产物默认拒绝。
 
 ---
 
@@ -461,7 +469,7 @@ Source/TideStack/Tide/TideSubsystem.cpp
 - Runner 软件版本；
 - 已注册项目；
 - 工具能力清单；
-- UE 安装清单；
+- Godot 安装与导出模板清单；
 - 最近心跳和状态。
 
 ### 9.2 Capability Manifest
@@ -475,11 +483,18 @@ Source/TideStack/Tide/TideSubsystem.cpp
     {"name": "fs.read", "versions": ["1.0"]},
     {"name": "fs.apply_patch", "versions": ["1.0"]},
     {"name": "git.diff", "versions": ["1.0"]},
-    {"name": "ue.build", "versions": ["1.0"]},
-    {"name": "ue.test.run", "versions": ["1.0"]}
+    {"name": "godot.project.validate", "versions": ["1.0"]},
+    {"name": "godot.test.list", "versions": ["1.0"]},
+    {"name": "godot.test.run", "versions": ["1.0"]},
+    {"name": "godot.export", "versions": ["1.0"]}
   ],
   "engines": [
-    {"engine_id": "ue5-main", "version": "5.x"}
+    {
+      "engine_id": "godot4-main",
+      "version": "4.x-pinned",
+      "executable_sha256": "sha256:...",
+      "export_templates_version": "4.x-pinned"
+    }
   ],
   "projects": ["tidestack"]
 }
@@ -506,7 +521,7 @@ class RunnerJobStatus(StrEnum):
 
 ```mermaid
 sequenceDiagram
-    participant R as Windows Runner
+    participant R as Engine Runner
     participant B as Backend
     participant W as Agent Workspace
     R->>B: Register / Heartbeat / Capabilities
@@ -561,12 +576,12 @@ Runner 只根据工具实现组装：
 
 ### 10.2 环境变量
 
-每个工具拥有允许环境变量列表。默认不继承完整用户环境；只传递 UE 构建所需的最小环境。
+每个工具拥有允许环境变量列表。默认不继承完整用户环境；只传递 Godot Headless、测试 Harness 和导出所需的最小环境。
 
 ### 10.3 进程树与取消
 
 - Runner 记录根进程和子进程；
-- Job 使用 Windows Job Object 或等价机制管理进程树；
+- Job 在 Windows 使用 Job Object，在其他平台使用等价进程组机制管理进程树；
 - 取消先尝试正常终止；
 - 超时后执行受控强制终止；
 - 终止结果写入本地执行记录；
@@ -604,15 +619,27 @@ Runner 本地保存：
 | `git.diff` | R0 | Runner | 修改、评测、报告 | 是 |
 | `git.log` | R0 | Runner | 检索、规划、诊断 | 是 |
 | `git.commit` | R3 | Runner | 报告前 | 可选 P0 |
-| `ue.build` | R2 | Runner | 构建 | 是 |
-| `ue.test.list` | R0/R2 | Runner | 规划、测试 | 是 |
-| `ue.test.run` | R2 | Runner | 测试 | 是 |
-| `ue.commandlet.run` | R2/R3 | Runner | 修改、测试 | P1 |
+| `godot.project.validate` | R2 | Runner | 项目验证 | 是 |
+| `godot.test.list` | R0 | Runner | 规划、测试 | 是 |
+| `godot.test.run` | R2 | Runner | 测试 | 是 |
+| `godot.export` | R2/R3 | Runner | 导出、报告前 | 是 |
+| `godot.automation.run` | R2/R3 | Runner | 修改、测试 | P1 |
 | `artifact.read` | R0 | Backend | 诊断、评测、报告 | 是 |
-| `run.job.inspect` | R0 | Backend | 恢复、构建、测试 | 是 |
+| `run.job.inspect` | R0 | Backend | 恢复、验证、测试、导出 | 是 |
 | `run.job.cancel` | R2 | Backend/Runner | 取消、超时 | 是 |
 
 `run.*` 工具只允许状态机调用，不暴露给模型自由选择。
+
+### 11.2 Godot P0 执行契约
+
+| 工具 | 允许状态 | 默认/最大超时 | 幂等模式 | ArtifactPolicy |
+|---|---|---:|---|---|
+| `godot.project.validate` | `VALIDATING` | 300/600 秒 | `REMOTE_RECONCILED` | `REQUIRED`：完整日志和结构化诊断 |
+| `godot.test.list` | `PLANNING`、`TESTING`、`DIAGNOSING` | 10/30 秒 | `PURE` | `NONE` |
+| `godot.test.run` | `TESTING` | 180/600 秒 | `REMOTE_RECONCILED` | `REQUIRED`：测试报告和完整日志 |
+| `godot.export` | `EXPORTING` | 600/1200 秒 | `REMOTE_RECONCILED` | `REQUIRED`：导出产物和完整日志 |
+
+表中权限还要与风险等级、有效 Approval、Project Policy 和 Engine Profile 同时满足；模型不能扩大允许状态、超时或 Artifact 范围。
 
 ---
 
@@ -653,9 +680,9 @@ Runner 本地保存：
 ```json
 {
   "workspace_id": "uuid",
-  "query": "UTSTideSubsystem",
-  "paths": ["Source", "Docs"],
-  "file_globs": ["*.h", "*.cpp", "*.md"],
+  "query": "TideService",
+  "paths": ["scripts", "scenes", "docs"],
+  "file_globs": ["*.gd", "*.tscn", "*.md"],
   "case_sensitive": true,
   "literal": true,
   "max_results": 100
@@ -678,7 +705,7 @@ Runner 本地保存：
 ```json
 {
   "workspace_id": "uuid",
-  "path": "Source/TideStack/Tide/TideSubsystem.cpp",
+  "path": "scripts/tide/tide_service.gd",
   "start_line": 1,
   "end_line": 240,
   "expected_hash": null
@@ -719,7 +746,7 @@ Runner 本地保存：
   "patch": "*** unified diff content ***",
   "expected_files": [
     {
-      "path": "Source/TideStack/Tide/TideSubsystem.cpp",
+      "path": "scripts/tide/tide_service.gd",
       "before_hash": "sha256:..."
     }
   ],
@@ -809,7 +836,7 @@ P0 规则：
 
 - 单独批准；
 - 工作区无未追踪二进制文件；
-- 编译和目标测试已通过；
+- Godot 项目验证、目标测试和所需导出已通过；
 - 提交只包含计划内路径；
 - Commit Message 由固定模板和任务摘要生成；
 - 不签名、不 Push、不创建 Tag。
@@ -831,113 +858,172 @@ P0 规则：
 
 ---
 
-## 14. UE 构建工具
+## 14. Godot 项目验证与导出工具
 
-### 14.1 `ue.build@1.0`
+### 14.1 `godot.project.validate@1.0`
 
 输入：
 
 ```json
 {
   "workspace_id": "uuid",
-  "engine_id": "ue5-main",
-  "project_file": "TideStack.uproject",
-  "target": "TideStackEditor",
-  "platform": "Win64",
-  "configuration": "Development",
-  "clean": false,
-  "timeout_seconds": 1800
+  "engine_id": "godot4-main",
+  "project_file": "project.godot",
+  "validation_mode": "import_and_parse",
+  "timeout_seconds": 300
 }
 ```
 
-### 14.2 枚举限制
+### 14.2 验证限制
 
-- `engine_id` 必须已由 Runner 注册；
-- `project_file` 必须位于工作区根目录或项目策略允许位置；
-- `target` 必须在项目配置白名单；
-- P0 `platform` 仅允许 `Win64`；
-- P0 `configuration` 允许 `Development` 和 `DevelopmentEditor` 映射；
-- `clean=true` 在 P0 禁止，因为可能大范围删除构建产物；
+- `engine_id` 必须已由 Runner 注册，版本和可执行文件哈希必须与 Project 的 Engine Profile 一致；
+- `project_file` 在 P0 只能是工作区根目录的 `project.godot`；
+- `validation_mode` 仅允许 `import_and_parse` 或 `load_main_scene`；
+- Runner 直接组装 Godot 参数数组，不接受模型提供的额外命令行；
+- 写入只允许发生在工作区内的 `.godot/` 生成缓存，缓存不得进入 Diff 或 Artifact 源码包；
 - 超时不超过 Runner 项目策略上限。
 
 ### 14.3 执行与结果
 
-Runner 根据项目配置组装 UnrealBuildTool 参数数组。返回：
+Runner 使用固定 Godot Editor 可执行文件执行 Headless 项目导入和解析验证。返回：
 
 ```json
 {
-  "build_status": "failed",
-  "exit_code": 6,
-  "target": "TideStackEditor",
-  "duration_ms": 132042,
+  "validation_status": "failed",
+  "exit_code": 1,
+  "engine_version": "4.x-pinned",
+  "duration_ms": 4200,
   "first_error": {
-    "code": "C2039",
+    "kind": "gdscript_parse_error",
     "message": "...",
-    "relative_path": "Source/.../TideSubsystem.cpp",
+    "relative_path": "scripts/tide/tide_service.gd",
     "line": 88
   },
-  "error_count": 3,
-  "warning_count": 12,
+  "error_count": 1,
+  "warning_count": 2,
   "log_artifact_id": "uuid",
   "diagnostic_artifact_id": "uuid"
 }
 ```
 
-构建日志解析器应尽量提取第一处根因，但始终保留完整日志 Artifact。
+日志解析器应尽量提取第一处 GDScript、场景或资源根因，但始终保留完整日志 Artifact。进程退出码为 0 但日志出现脚本解析失败、主场景加载失败或引擎崩溃时，结果仍为失败或未知。
 
-### 14.4 构建缓存
+### 14.4 `godot.export@1.0`
 
-- Agent Workspace 可以复用项目配置允许的共享 Derived Data Cache；
-- 不共享可能导致源码结果混淆的中间目录，除非验证安全；
-- 缓存命中不改变完成标准；
+输入：
+
+```json
+{
+  "workspace_id": "uuid",
+  "engine_id": "godot4-main",
+  "project_file": "project.godot",
+  "preset_id": "windows_debug",
+  "export_mode": "debug",
+  "timeout_seconds": 600
+}
+```
+
+输出：
+
+```json
+{
+  "export_status": "succeeded",
+  "exit_code": 0,
+  "preset_id": "windows_debug",
+  "export_mode": "debug",
+  "output_artifact_id": "uuid",
+  "output_size_bytes": 18432000,
+  "output_sha256": "sha256:...",
+  "duration_ms": 42137,
+  "log_artifact_id": "uuid",
+  "warnings": []
+}
+```
+
+限制与完成条件：
+
+- `preset_id` 映射到项目策略白名单中的真实 Export Preset；Preset 名、产物基础名和输出路径均由策略与 Runner 生成，模型不能提供；
+- P0 默认只允许 Debug 导出；Release 导出为 R3，需要独立批准；
+- 输出固定写入 Runner 管理的 Artifact 目录，不写回源码目录；
+- 导出模板版本必须与 Engine Profile 一致；
+- 成功要求退出码、目标文件存在性、大小和 SHA-256 同时确认；
+- 导出日志和产物都必须上传并由后端确认；
 - 缓存清理不暴露为 Agent 工具。
 
 ---
 
-## 15. UE 测试工具
+## 15. Godot 测试工具
 
-### 15.1 `ue.test.list@1.0`
+### 15.1 `godot.test.list@1.0`
 
-用途：列出项目注册的 Automation Test。
+用途：读取项目版本控制内的 `tests/test_manifest.json`，列出允许通过固定 Harness 执行的测试。P0 不依赖模型扫描脚本猜测测试名。
 
 输入：
 
 ```json
 {
   "workspace_id": "uuid",
-  "engine_id": "ue5-main",
-  "project_file": "TideStack.uproject",
-  "filter": "TideStack"
+  "manifest_path": "tests/test_manifest.json",
+  "filter": "TideStack.Tide",
+  "timeout_seconds": 10
 }
 ```
 
-输出测试名称、类别、Flags 和发现状态。结果可缓存，但项目 Revision 改变后失效。
+输出：
 
-### 15.2 `ue.test.run@1.0`
+```json
+{
+  "manifest_path": "tests/test_manifest.json",
+  "manifest_hash": "sha256:...",
+  "project_revision": "git:...",
+  "tests": [
+    {
+      "id": "TideStack.Tide.PauseRecipeDuringStorm",
+      "script": "tests/tide/test_pause_recipe_during_storm.gd",
+      "tags": ["tide", "recipe"],
+      "timeout_seconds": 30
+    }
+  ],
+  "total": 1,
+  "truncated": false
+}
+```
+
+协议约束：
+
+- `manifest_path` 必须等于项目策略注册的相对路径，模型不能指定其他清单；
+- `timeout_seconds` 默认 10 秒、最大 30 秒，超时返回 `TIMED_OUT`；
+- 工具为只读 `PURE`；调用记录的确定性键包含 Workspace Revision、Manifest 哈希和标准化 Filter；
+- Project Revision 或 Manifest 哈希改变后缓存立即失效；
+- 输出只包含项目相对路径，不返回 Runner 绝对路径；
+- ArtifactPolicy 为 `NONE`：成功时不生成 Artifact；读取失败、哈希冲突和截断摘要写入 ToolResult，不伪造测试列表。
+
+### 15.2 `godot.test.run@1.0`
 
 输入：
 
 ```json
 {
   "workspace_id": "uuid",
-  "engine_id": "ue5-main",
-  "project_file": "TideStack.uproject",
+  "engine_id": "godot4-main",
+  "project_file": "project.godot",
   "tests": [
     "TideStack.Tide.PauseRecipeDuringStorm"
   ],
-  "execution_mode": "editor_commandline",
-  "timeout_seconds": 1200
+  "harness_id": "project_gdscript_v1",
+  "timeout_seconds": 180
 }
 ```
 
 限制：
 
-- 测试名必须来自发现列表或项目策略允许前缀；
+- 测试 ID 必须来自当前 Revision 的测试 Manifest；
+- `harness_id` 映射到 Runner 注册的 `res://tests/run_tests.gd`，模型不能指定脚本路径；
 - P0 不允许 `*` 运行全部测试，除非计划明确批准；
-- 测试进程使用独立日志目录；
-- 不允许把自然语言直接拼接进 UE 命令行。
+- 测试进程使用独立日志和报告目录；
+- 不允许把自然语言或任意脚本内容拼接进 Godot 命令行。
 
-输出：
+Harness 必须写出机器可读 JSON 报告，并使用约定退出码。输出：
 
 ```json
 {
@@ -954,6 +1040,7 @@ Runner 根据项目配置组装 UnrealBuildTool 参数数组。返回：
       "errors": []
     }
   ],
+  "manifest_hash": "sha256:...",
   "report_artifact_id": "uuid",
   "log_artifact_id": "uuid"
 }
@@ -961,23 +1048,23 @@ Runner 根据项目配置组装 UnrealBuildTool 参数数组。返回：
 
 ### 15.3 测试完成判定
 
-- 进程退出码和 UE 测试报告必须一致；
-- 发现 0 个目标测试视为失败，不视为通过；
-- 日志中发生崩溃或 Fatal Error 视为失败；
+- 进程退出码、JSON 报告和请求的测试 ID 必须一致；
+- 发现或执行 0 个目标测试视为失败，不视为通过；
+- Manifest 中不存在的测试 ID 必须拒绝；
+- 日志中发生引擎崩溃或脚本 Fatal Error 视为失败；
 - 超时视为 `TIMED_OUT`；
-- 报告缺失且无法确认结果时视为 `UNKNOWN`。
+- 报告缺失、无法解析或结果冲突时视为 `UNKNOWN`。
 
 ---
 
-## 16. Commandlet 与编辑器自动化（P1）
+## 16. Godot 编辑器自动化（P1）
 
-`ue.commandlet.run` 不接受任意 Commandlet 名。项目策略显式注册：
+`godot.automation.run` 不接受任意脚本路径或脚本内容。项目策略显式注册：
 
 ```yaml
-commandlets:
-  - id: validate_assets
-    executable: UnrealEditor-Cmd.exe
-    commandlet: ResavePackages
+automations:
+  - id: validate_resource_refs
+    script: res://tools/automation/validate_resource_refs.gd
     allowed_args:
       project_only: true
       allow_save: false
@@ -985,13 +1072,13 @@ commandlets:
 
 P1 可注册：
 
-- 蓝图编译检查；
-- Data Asset ID 唯一性检查；
-- 资产引用验证；
-- 截图生成；
-- 注册的 Unreal Python 编辑器脚本。
+- 场景加载冒烟；
+- 资源 UID 和引用校验；
+- `.tres` 数据 ID 唯一性检查；
+- 固定场景截图生成；
+- 不写入项目的性能采样。
 
-任何会批量保存资产的命令默认为 R3，并需要独立批准。
+任何会保存场景、资源或批量导入资产的自动化默认为 R3，并需要独立批准。模型生成的新脚本不能在同一个 Run 中自动注册并执行。
 
 ---
 
@@ -1020,20 +1107,21 @@ P1 可注册：
 
 ## 18. 工具与 Run Step 映射
 
-| 工具 | RETRIEVE | PLAN | APPROVAL | APPLY | BUILD | TEST | DIAGNOSE | EVAL |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| `fs.list` | ✓ | ✓ |  | ✓ |  |  | ✓ |  |
-| `fs.search` | ✓ | ✓ |  | ✓ |  |  | ✓ |  |
-| `fs.read` | ✓ | ✓ |  | ✓ |  |  | ✓ | ✓ |
-| `fs.stat` | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `fs.apply_patch` |  |  |  | ✓ |  |  | ✓ |  |
-| `git.status` | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `git.diff` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `git.log` | ✓ | ✓ |  |  |  |  | ✓ |  |
-| `ue.build` |  |  |  |  | ✓ |  |  |  |
-| `ue.test.list` |  | ✓ |  |  |  | ✓ | ✓ |  |
-| `ue.test.run` |  |  |  |  |  | ✓ |  |  |
-| `artifact.read` |  |  |  |  | ✓ | ✓ | ✓ | ✓ |
+| 工具 | RETRIEVE | PLAN | APPROVAL | APPLY | VALIDATE | TEST | EXPORT | DIAGNOSE | EVAL |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `fs.list` | ✓ | ✓ |  | ✓ |  |  |  | ✓ |  |
+| `fs.search` | ✓ | ✓ |  | ✓ |  |  |  | ✓ |  |
+| `fs.read` | ✓ | ✓ |  | ✓ |  |  |  | ✓ | ✓ |
+| `fs.stat` | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `fs.apply_patch` |  |  |  | ✓ |  |  |  | ✓ |  |
+| `git.status` | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `git.diff` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `git.log` | ✓ | ✓ |  |  |  |  |  | ✓ |  |
+| `godot.project.validate` |  |  |  |  | ✓ |  |  |  |  |
+| `godot.test.list` |  | ✓ |  |  |  | ✓ |  | ✓ |  |
+| `godot.test.run` |  |  |  |  |  | ✓ |  |  |  |
+| `godot.export` |  |  |  |  |  |  | ✓ |  |  |
+| `artifact.read` |  |  |  |  | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 表中的允许只代表 Step 层面，还必须通过风险、批准和路径检查。
 
@@ -1052,7 +1140,7 @@ class IdempotencyMode(StrEnum):
 
 - `PURE`：只读工具可安全重复，但仍记录 ToolCall；
 - `RESULT_CACHED`：同一幂等键直接返回已确认结果，例如补丁；
-- `REMOTE_RECONCILED`：构建和测试需要查询 Runner Job，不能仅本地缓存判断。
+- `REMOTE_RECONCILED`：项目验证、测试和导出需要查询 Runner Job，不能仅本地缓存判断。
 
 ### 19.2 幂等键
 
@@ -1121,8 +1209,8 @@ sequenceDiagram
 class ArtifactType(StrEnum):
     DIFF = "diff"
     PATCH = "patch"
-    BUILD_LOG = "build_log"
-    BUILD_DIAGNOSTICS = "build_diagnostics"
+    VALIDATION_LOG = "validation_log"
+    VALIDATION_DIAGNOSTICS = "validation_diagnostics"
     TEST_REPORT = "test_report"
     TEST_LOG = "test_log"
     RUN_REPORT = "run_report"
@@ -1161,7 +1249,7 @@ class ArtifactRef:
 P0 默认：
 
 - 完成 Run 的计划、Diff、测试报告和最终报告长期保留；
-- 完整构建日志至少保留 30 天；
+- 完整 Godot 验证、测试和导出日志至少保留 30 天；
 - 失败和取消 Run 至少保留 14 天；
 - Agent Workspace 由用户确认或保留期策略释放；
 - 删除 Artifact 是运维行为，不是模型工具。
@@ -1199,7 +1287,7 @@ P0 默认：
 - 第一处错误前后有限窗口；
 - 错误涉及文件；
 - 当前 Diff；
-- 编译目标和退出码；
+- Godot Engine Profile、验证模式、导出 Preset 和退出码；
 - 完整日志 Artifact 引用。
 
 模型可以请求其他日志片段，但不能一次加载无限日志。
@@ -1214,32 +1302,49 @@ P0 默认：
 policy_version: 1
 project_id: tidestack
 read_paths:
-  - Docs/**
-  - Source/**
-  - Config/**
+  - docs/**
+  - scripts/**
+  - scenes/**
+  - resources/**
+  - tests/**
+  - project.godot
 write_paths:
-  - Source/**
-  - Config/**
-  - Docs/**
+  - scripts/**
+  - scenes/**
+  - resources/**
+  - tests/**
+  - docs/**
+  - project.godot
 forbidden_paths:
-  - Content/**
-  - Plugins/ThirdParty/**
-  - Saved/**
-  - Intermediate/**
+  - .godot/**
+  - exports/**
+  - addons/**
+  - assets/binary/**
 allowed_extensions:
-  - .h
-  - .cpp
-  - .ini
+  - .gd
+  - .tscn
+  - .tres
+  - .cfg
   - .md
-build_targets:
-  - TideStackEditor
+  - .json
+  - .csv
+  - .txt
+  - .yaml
+  - .yml
+allowed_exact_files:
+  - project.godot
+export_presets:
+  - id: windows_debug
+    artifact_basename: tidestack-demo
+    mode: debug
 test_prefixes:
   - TideStack.
 limits:
   max_patch_files: 5
   max_patch_lines: 500
-  max_build_seconds: 1800
-  max_test_seconds: 1200
+  max_validate_seconds: 300
+  max_test_seconds: 180
+  max_export_seconds: 600
 ```
 
 配置由用户或管理员修改，模型不能修改当前 Run 的策略。
@@ -1256,7 +1361,7 @@ sequenceDiagram
     participant X as ToolExecutor
     participant P as ToolPolicy
     participant RP as RunnerPort
-    participant R as Windows Runner
+    participant R as Engine Runner
     E->>X: fs.apply_patch ToolRequest
     X->>P: validate step/approval/paths/budget
     P-->>X: allowed
@@ -1267,13 +1372,15 @@ sequenceDiagram
     R-->>RP: hashes + diff artifact
     RP-->>X: normalized result
     X-->>E: ToolResult succeeded
-    E->>X: ue.build ToolRequest
-    X->>RP: enqueue build job
-    R->>R: run registered UBT command
-    R-->>X: build result + log
+    E->>X: godot.project.validate ToolRequest
+    X->>RP: enqueue validation job
+    R->>R: run registered Godot Headless validation
+    R-->>X: validation result + log
     X-->>E: ToolResult
-    E->>X: ue.test.run ToolRequest
+    E->>X: godot.test.run ToolRequest
     R-->>E: test result + report
+    E->>X: godot.export ToolRequest
+    R-->>E: export result + artifact
 ```
 
 ### 24.2 策略拒绝
@@ -1297,8 +1404,10 @@ sequenceDiagram
 | `fs.search` | 查询执行完成；明确是否截断 |
 | `fs.apply_patch` | 全部 Hunk 应用；哈希确认；Diff Artifact 保存 |
 | `git.diff` | Diff 与工作区 Revision 对应；明确是否截断 |
-| `ue.build` | 进程完成；退出码确认；日志 Artifact 保存 |
-| `ue.test.run` | 目标测试被发现并执行；报告、退出码和日志一致 |
+| `godot.project.validate` | 进程完成；退出码与日志确认；解析/加载错误已归一化；完整日志保存 |
+| `godot.test.list` | 固定 Manifest 被读取；Revision、Manifest 哈希、Filter 与结果一致；不产生 Artifact |
+| `godot.test.run` | 目标测试被发现并执行；Manifest、报告、退出码和日志一致 |
+| `godot.export` | 白名单 Preset 完成；退出码、文件存在性、哈希、日志和 Artifact 一致 |
 | `run.job.cancel` | Runner 确认取消；否则不是成功而是未知 |
 
 工具成功不等于 Task 完成。Task 完成仍由 `RunEvaluator` 的完成门决定。
@@ -1379,18 +1488,19 @@ sequenceDiagram
 - Run 结束产生可下载 Patch/Diff；
 - 未确认 Run 的工作区不自动删除。
 
-### 27.4 UE 工具链
+### 27.4 Godot 工具链
 
-- Windows Runner 能执行一次真实 UE 编译；
-- 构建失败返回第一处错误和完整日志；
-- 能发现并执行指定 Automation Test；
+- Engine Runner 能执行一次真实 Godot Headless 项目验证；
+- 验证、场景加载或导出失败返回第一处错误和完整日志；
+- 能从版本化 Manifest 发现并通过固定 Harness 执行指定测试；
+- 能使用白名单 Preset 导出并保存产物哈希；
 - 0 个测试不能伪装成通过；
 - 超时和取消能留下明确结果。
 
 ### 27.5 恢复
 
 - 重复补丁请求不会应用两次；
-- Runner 断连后不会立即重复构建；
+- Runner 断连后不会立即重复验证、测试或导出；
 - 服务重启后能够查询正在运行的 Job；
 - 结果未知时进入对账而不是盲重试；
 - Artifact 上传失败不会把工具标记为完全成功。
@@ -1401,12 +1511,12 @@ sequenceDiagram
 
 建议按以下顺序增加工具，而不是一次开放任意自动化：
 
-1. 蓝图编译检查；
-2. Data Asset 和内容引用校验；
-3. 注册的 Unreal Python 脚本；
-4. 截图生成与比较；
-5. Win64 Development 构建；
-6. Shipping 构建；
+1. 场景加载冒烟；
+2. `.tres` 数据和资源引用校验；
+3. 注册的 Godot 编辑器自动化脚本；
+4. 固定场景截图生成与比较；
+5. Linux 或 Web Debug 导出；
+6. Release 导出；
 7. 受控地把验证后的 Patch 应用回主工作区；
 8. 本地 Git Commit；
 9. 资产批处理。
@@ -1427,7 +1537,7 @@ sequenceDiagram
 8. P0 不允许修改二进制资产；
 9. P0 `fs.apply_patch` 不允许删除文件；
 10. Git Push、Reset、Clean、删除分支和任意 Shell 永久不注册；
-11. UE 构建和测试使用结构化枚举参数；
+11. Godot 项目验证、测试和导出使用结构化枚举参数；
 12. 每次有副作用的工具调用必须有幂等键；
 13. Runner Lease 失效后先对账，不自动重发；
 14. 结果和 Artifact 没有被后端确认前，工具不能视为完全成功；
@@ -1443,7 +1553,7 @@ sequenceDiagram
 - 路径穿越、Reparse Point 和工作区越界；
 - 未批准写入与范围扩大；
 - 补丁内容哈希冲突；
-- 构建失败诊断；
+- Godot 解析、场景加载、测试和导出失败诊断；
 - 目标测试未发现；
 - Runner 断连和结果未知；
 - 幂等重复调用；
