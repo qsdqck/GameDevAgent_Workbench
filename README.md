@@ -4,13 +4,17 @@ GameDev Agent Workbench（游戏研发智能体工作台）是一个面向 Godot
 
 ## 当前状态
 
-项目处于 **M1.3：React 前端骨架完成**。
+项目处于 **M1.4：本地基础设施已实现，容器运行验收待 Docker 环境**。
 
-当前已经具备最小 FastAPI 应用、环境配置加载、JSON 结构化启停日志、`GET /health` 健康检查，以及只显示“正在检查 / 后端在线 / 后端离线”的 React 页面。后端和前端均有自动测试，前端已通过严格类型检查、生产构建和真实浏览器在线/离线验收。尚未接入数据库、Redis、模型、Agent、Runner 或 Godot 工具。
+当前已经具备 PostgreSQL 18 与 Redis 8 的 Docker Compose 配置、容器健康检查、后端真实连接探针，以及显示接口、数据库和缓存明细的中文 React 状态页。后端只执行 `SELECT 1` 与 `PING`，尚未创建业务表或接入模型、Agent、Worker、Runner 和 Godot 工具。本机当前未安装 Docker，因此 Compose 声明已通过自动测试，真实容器启动证据仍待补充。
 
 Windows 本地开发命令：
 
 ```powershell
+# 首次配置本地基础设施
+Copy-Item .env.example .env
+docker compose --env-file .env -f deploy\docker-compose.yml up -d --wait
+
 # 终端一：后端
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
@@ -25,8 +29,8 @@ npm.cmd run check
 npm.cmd run dev
 ```
 
-前端开发服务器把 `/health` 转发至 `http://127.0.0.1:8000`。可选后端配置以 `.env.example` 为模板；默认输出 JSON 应用日志。引擎边界仍以 `Docs/ADR_001_GODOT_2D_P0.md` 为准。
+前端开发服务器把 `/health` 转发至 `http://127.0.0.1:8000`。完整的启动、状态检查和停止方式见 `deploy/README.md`。默认输出 JSON 应用日志；引擎边界仍以 `Docs/ADR_001_GODOT_2D_P0.md` 为准。
 
 ## 下一任务
 
-下一步是 **M1.4：PostgreSQL 与 Redis**，目标使用 Docker Compose 建立数据库、缓存和健康检查，不提前实现 Run 或 Agent 业务逻辑。
+Docker 环境可用后先补齐 **M1.4 真实容器验收**；通过后进入 **M1.5：基础质量门**，建立统一检查命令与 CI 骨架。

@@ -1,10 +1,17 @@
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  color: #17231d;
-  background: #edf3ee;
+  font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
+    system-ui, sans-serif;
+  color: #17201b;
+  background: #f1f3ee;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  --ink: #17201b;
+  --muted: #68736d;
+  --line: rgb(23 32 27 / 10%);
+  --paper: #fbfcf8;
+  --green: #2d8b5b;
+  --amber: #c78a2b;
+  --red: #c5594e;
 }
 
 * {
@@ -16,149 +23,427 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background:
-    radial-gradient(circle at 15% 0%, rgb(88 161 118 / 16%), transparent 32rem),
-    linear-gradient(145deg, #f8faf8 0%, #edf3ee 52%, #e7efe9 100%);
+    radial-gradient(circle at 10% 4%, rgb(96 155 117 / 18%), transparent 28rem),
+    radial-gradient(circle at 90% 18%, rgb(221 179 92 / 13%), transparent 24rem),
+    #f1f3ee;
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
-.app-shell {
-  width: min(100% - 2rem, 52rem);
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: clamp(4rem, 12vh, 8rem) 0 2.5rem;
-  display: flex;
-  flex-direction: column;
-}
-
-.hero {
-  max-width: 46rem;
-}
-
-.eyebrow,
-.health-caption,
-.scope-note {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.eyebrow {
-  margin: 0 0 1.1rem;
-  color: #3c7653;
-  font-size: 0.75rem;
-  font-weight: 750;
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgb(23 32 27 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(23 32 27 / 3%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  content: "";
+  mask-image: linear-gradient(to bottom, black, transparent 62%);
 }
 
 h1,
 h2,
+h3,
 p {
   margin-top: 0;
 }
 
-h1 {
-  margin-bottom: 0.8rem;
-  color: #132019;
-  font-size: clamp(2.25rem, 7vw, 4.4rem);
-  line-height: 0.98;
-  letter-spacing: -0.055em;
+.app-shell {
+  width: min(100% - 2rem, 74rem);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 1.4rem 0 2.2rem;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand-mark {
+  width: 2.65rem;
+  height: 2.65rem;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.8rem;
+  color: #eff8f1;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.brand-copy {
+  margin-left: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.brand-copy strong {
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+}
+
+.brand-copy span {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.milestone,
+.readonly-badge {
+  margin-left: auto;
+  padding: 0.48rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #526059;
+  background: rgb(255 255 255 / 52%);
+  font-size: 0.72rem;
+  font-weight: 650;
+  backdrop-filter: blur(0.8rem);
+}
+
+.hero {
+  padding: clamp(4rem, 9vw, 7rem) 0 clamp(2.8rem, 6vw, 4.8rem);
+}
+
+.eyebrow,
+.section-kicker,
+.summary-label {
+  margin-bottom: 0.85rem;
+  color: #367453;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.eyebrow::before {
+  width: 1.75rem;
+  height: 1px;
+  margin-right: 0.75rem;
+  display: inline-block;
+  vertical-align: middle;
+  background: currentColor;
+  content: "";
+}
+
+.hero h1 {
+  max-width: 56rem;
+  margin-bottom: 1.4rem;
+  color: #16221b;
+  font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: clamp(2.65rem, 7vw, 5.65rem);
+  font-weight: 760;
+  line-height: 1.08;
+  letter-spacing: -0.065em;
 }
 
 .subtitle {
+  max-width: 46rem;
   margin-bottom: 0;
-  color: #506159;
-  font-size: clamp(1rem, 2.2vw, 1.2rem);
-  line-height: 1.7;
+  color: #59675f;
+  font-size: clamp(1rem, 1.8vw, 1.18rem);
+  line-height: 1.85;
 }
 
-.health-card {
-  --status-color: #a47627;
-  --status-glow: rgb(164 118 39 / 20%);
-  margin-top: clamp(3rem, 8vw, 5rem);
-  padding: clamp(1.4rem, 4vw, 2.2rem);
-  border: 1px solid rgb(25 54 38 / 12%);
-  border-radius: 1.5rem;
-  background: rgb(255 255 255 / 78%);
-  box-shadow: 0 1.5rem 4rem rgb(28 58 41 / 10%);
-  backdrop-filter: blur(1rem);
-}
-
-.health-card--online {
-  --status-color: #238b52;
-  --status-glow: rgb(35 139 82 / 22%);
-}
-
-.health-card--offline {
-  --status-color: #bf4a3f;
-  --status-glow: rgb(191 74 63 / 20%);
-}
-
-.health-heading {
-  display: flex;
+.summary-card {
+  --summary-accent: var(--amber);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  gap: 1.3rem;
+  padding: clamp(1.5rem, 3vw, 2.2rem);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 1.6rem;
+  color: #f4f7f3;
+  background: #17231d;
+  box-shadow: 0 1.8rem 5rem rgb(24 38 30 / 19%);
+}
+
+.summary-card::after {
+  position: absolute;
+  top: -8rem;
+  right: -5rem;
+  width: 20rem;
+  height: 20rem;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3rem rgb(255 255 255 / 2%);
+  content: "";
+}
+
+.summary-card--online {
+  --summary-accent: #58c884;
+}
+
+.summary-card--degraded,
+.summary-card--checking {
+  --summary-accent: #e0aa4f;
+}
+
+.summary-card--offline {
+  --summary-accent: #e7786e;
+}
+
+.summary-signal {
+  width: 3.6rem;
+  height: 3.6rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 1.2rem;
+  background: rgb(255 255 255 / 6%);
+}
+
+.summary-signal span {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 0.25rem solid rgb(255 255 255 / 88%);
+  border-radius: 50%;
+  background: var(--summary-accent);
+  box-shadow: 0 0 0 0.42rem color-mix(in srgb, var(--summary-accent) 24%, transparent);
+}
+
+.summary-card--checking .summary-signal span {
+  animation: signal-pulse 1.6s ease-in-out infinite;
+}
+
+.summary-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.summary-label {
+  display: block;
+  margin-bottom: 0.42rem;
+  color: var(--summary-accent);
+  letter-spacing: 0.12em;
+}
+
+.summary-copy h2 {
+  margin-bottom: 0.45rem;
+  font-size: clamp(1.45rem, 3vw, 2.15rem);
+  letter-spacing: -0.04em;
+}
+
+.summary-copy p {
+  margin-bottom: 0;
+  color: rgb(235 242 237 / 65%);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.summary-meta {
+  position: relative;
+  z-index: 1;
+  min-width: 7.5rem;
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  border-left: 1px solid rgb(255 255 255 / 12%);
+}
+
+.summary-meta span {
+  color: rgb(235 242 237 / 52%);
+  font-size: 0.7rem;
+}
+
+.summary-meta strong {
+  font-size: 1rem;
+}
+
+.services-section {
+  padding: clamp(4rem, 8vw, 6.5rem) 0 2rem;
+}
+
+.section-heading {
+  margin-bottom: 1.4rem;
+  display: flex;
+  align-items: end;
+}
+
+.section-kicker {
+  margin-bottom: 0.35rem;
+  color: #718078;
+  letter-spacing: 0.12em;
+}
+
+.section-heading h2 {
+  margin-bottom: 0;
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  letter-spacing: -0.04em;
+}
+
+.readonly-badge {
+  color: #647168;
+  background: transparent;
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 
-.health-dot {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  border: 0.28rem solid #fff;
+.service-card {
+  --card-accent: var(--amber);
+  min-width: 0;
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: rgb(251 252 248 / 80%);
+  box-shadow: 0 0.8rem 2.4rem rgb(37 55 44 / 7%);
+  backdrop-filter: blur(1rem);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.service-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 1.2rem 3rem rgb(37 55 44 / 11%);
+}
+
+.service-card--ok {
+  --card-accent: var(--green);
+}
+
+.service-card--error {
+  --card-accent: var(--red);
+  border-color: rgb(197 89 78 / 22%);
+}
+
+.service-card--waiting {
+  --card-accent: #9a8870;
+}
+
+.service-card__top {
+  margin-bottom: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.service-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 25%, transparent);
+  border-radius: 0.8rem;
+  color: var(--card-accent);
+  background: color-mix(in srgb, var(--card-accent) 8%, white);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.service-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: var(--card-accent);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.service-state > span {
+  width: 0.42rem;
+  height: 0.42rem;
   border-radius: 50%;
-  background: var(--status-color);
-  box-shadow: 0 0 0 0.4rem var(--status-glow);
+  background: currentColor;
+  box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--card-accent) 13%, transparent);
 }
 
-.health-card--checking .health-dot {
-  animation: status-pulse 1.5s ease-in-out infinite;
+.service-card h3 {
+  margin-bottom: 0.48rem;
+  font-size: 1.06rem;
+  letter-spacing: -0.025em;
 }
 
-.health-caption {
-  margin-bottom: 0.3rem;
-  color: #6a786f;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-h2 {
-  margin-bottom: 0;
-  color: var(--status-color);
-  font-size: clamp(1.6rem, 4vw, 2.25rem);
-  letter-spacing: -0.035em;
-}
-
-.health-detail {
-  margin: 1.3rem 0 0;
-  padding-top: 1.1rem;
-  border-top: 1px solid rgb(25 54 38 / 10%);
-  color: #506159;
+.service-card > p {
+  min-height: 2.8rem;
+  margin-bottom: 1.2rem;
+  color: var(--muted);
+  font-size: 0.82rem;
   line-height: 1.65;
 }
 
+.service-latency {
+  padding-top: 0.95rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.service-latency span {
+  color: #7b8780;
+  font-size: 0.7rem;
+}
+
+.service-latency strong {
+  color: #38453e;
+  font-size: 0.82rem;
+}
+
 .scope-note {
-  margin-top: auto;
-  padding-top: 4rem;
+  padding-top: 2.8rem;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  color: #718078;
-  font-size: 0.64rem;
-  font-weight: 650;
+  border-top: 1px solid var(--line);
+  color: #7a867f;
+  font-size: 0.68rem;
 }
 
-@keyframes status-pulse {
+@keyframes signal-pulse {
   50% {
-    box-shadow: 0 0 0 0.7rem transparent;
+    box-shadow: 0 0 0 0.75rem transparent;
+  }
+}
+
+@media (max-width: 48rem) {
+  .service-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .service-card > p {
+    min-height: auto;
   }
 }
 
 @media (max-width: 38rem) {
   .app-shell {
-    padding-top: 3.5rem;
+    width: min(100% - 1.25rem, 74rem);
+    padding-top: 0.65rem;
+  }
+
+  .milestone {
+    display: none;
+  }
+
+  .hero {
+    padding-top: 3.6rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.45rem, 14vw, 4rem);
+  }
+
+  .summary-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .summary-meta {
+    display: none;
+  }
+
+  .readonly-badge {
+    display: none;
   }
 
   .scope-note {
@@ -167,7 +452,11 @@ h2 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .health-card--checking .health-dot {
+  .summary-card--checking .summary-signal span {
     animation: none;
+  }
+
+  .service-card {
+    transition: none;
   }
 }
