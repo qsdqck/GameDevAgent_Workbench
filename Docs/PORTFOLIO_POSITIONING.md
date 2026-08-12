@@ -1,8 +1,8 @@
 # GameDev Agent Workbench 岗位能力与需求证据
 
-> 文档版本：0.2
+> 文档版本：0.3
 > 依据：用户在项目规划阶段提供的 4 个独立 AI Agent / Coding Agent 岗位截图样本；匿名化提取见 3.2
-> 当前项目阶段：M1.3 已完成，下一步为 M1.4
+> 当前项目阶段：M1.4 代码与静态契约已实现；当前开发机缺少 Docker，真实容器运行验收待补充
 > 用途：说明本项目对应哪些岗位技术，以及如何证明求职者能够发现需求并满足需求
 
 Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
@@ -59,9 +59,9 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ## 3. 当前真实状态
 
-### 3.1 M1.3 能力状态
+### 3.1 M1.4 能力状态
 
-截至 M1.3：
+截至 M1.4 当前实现：
 
 | 能力 | 当前等级 | 已有证据 |
 |---|---:|---|
@@ -75,8 +75,8 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 | AI 协作开发路线 | C1 | `DEVELOPMENT_WORKFLOW.md` |
 | Git 工程基线 | C3 | 根提交 `33c7573`，提交后工作区干净 |
 | Python/FastAPI 后端 | C3 | FastAPI 可运行代码、环境配置、JSON 启停日志、HTTP 200、pytest 和严格 mypy 结果；仅限健康切片 |
-| TypeScript/React 前端 | C3 | 健康状态页面、3 个组件行为测试、严格类型检查、生产构建、真实浏览器在线/离线截图和零浏览器错误；仅限健康切片 |
-| PostgreSQL/Redis | C1 | 已设计，尚未部署 |
+| TypeScript/React 前端 | C3 | 中文三服务状态页、4 个组件行为测试、严格类型检查、生产构建、真实浏览器降级态截图和零浏览器错误；仅限健康切片 |
+| PostgreSQL/Redis | C2 | Compose 配置、持久化卷、容器健康检查与后端真实连接探针已实现；静态契约已验证，真实容器健康连接待 Docker 环境补验收 |
 | LLM、RAG、Tool Calling | C1 | 已设计，尚未实现 |
 | Engine Runner 与 Godot 工具 | C1 | 已设计，尚未实现 |
 | Eval 运行结果 | C1 | 已定义 Case，尚无 Eval Result |
@@ -89,6 +89,8 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 > 完成了可本地启动和自动验证的 FastAPI 后端基础切片，但尚未实现 Agent 业务能力。
 
 > 完成了可显示后端在线/离线状态的 React 前端基础切片，并通过自动测试和真实浏览器验证，但尚未实现任务、审批或时间线页面。
+
+> 完成了 PostgreSQL、Redis 的本地 Compose 配置和只读连接探针，并将接口、数据库、缓存状态汇总到中文界面；当前证据覆盖静态契约、自动测试和真实降级路径，尚不能声称容器健康启动已通过。
 
 当前不能对外表达：
 
@@ -125,13 +127,13 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 |---|---|---|---:|---:|
 | Python | Agent 后端、领域模块、Worker、Runner | 源码、类型检查、pytest | M1.2 起 | C3（基础切片） |
 | Web 后端 | FastAPI、任务和 Run 接口 | 健康检查、HTTP 集成测试、接口文档 | M1.2/M2 | C3（仅健康检查） |
-| PostgreSQL | Run、Plan、Approval、Checkpoint、Eval 权威状态 | 数据迁移、事务和恢复测试 | M1.4/M2 | C1 |
-| Redis | 队列、Lease、缓存、事件通知 | 集成测试、故障恢复记录 | M1.4/M6 | C1 |
+| PostgreSQL | Run、Plan、Approval、Checkpoint、Eval 权威状态 | 数据迁移、事务和恢复测试 | M1.4/M2 | C2（本地设施配置与探针） |
+| Redis | 队列、Lease、缓存、事件通知 | 集成测试、故障恢复记录 | M1.4/M6 | C2（本地设施配置与探针） |
 | 异步任务 | 索引、模型调用、Runner Job、Godot 导入/测试/导出 | Job 轨迹、超时、取消和重试测试 | M2/M6 | C1 |
 | 数据结构与状态建模 | Run 聚合、状态机、幂等键、Approval Scope | L0 行为 Suite | M2 | C1 |
 | API 与服务设计 | 小型 `RunEngine` 接口和 HTTP 适配器 | 契约测试、端到端 Run | M2/M4 | C1 |
 | Git 工程 | 状态、Diff、Worktree、受控提交 | Git Artifact、安全用例 | M1/M5/M6 | C1 |
-| Docker | Web、API、Worker、PostgreSQL、Redis | 干净环境启动和健康检查 | M1.4/M9 | C1 |
+| Docker | Web、API、Worker、PostgreSQL、Redis | 干净环境启动和健康检查 | M1.4/M9 | C2（Compose 已实现，运行验收待补） |
 | CI/CD | 自动执行静态检查、测试和 Eval Gate | CI 记录与发布门报告 | M1.5/M9 | C1 |
 | 日志与监控 | JSON 日志、Trace、指标和 Run 时间线 | Trace、Dashboard、故障定位演示 | M2/M9 | C1 |
 | 高并发与稳定性 | Lease、乐观并发、Job 幂等、长任务隔离 | 并发、断连和恢复测试 | M2/M8/M9 | C1 |
@@ -339,7 +341,7 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 | RQ-08 | 无法判断 Agent 是否进步 | Eval 与 Baseline | M9 | GOLD-001～012 | Candidate 对比报告 | 已设计 |
 | RQ-09 | 运行过程不透明 | Trace、指标和 Artifact | M9 | 报告准确性 Gate | 监控页面 | 已设计 |
 | RQ-10 | Demo 与真实工作脱节 | 《潮汐叠岛》旗舰任务 | M10 | GOLD-012 | Godot Diff、验证、测试、导出、视频 | 已设计 |
-| RQ-11 | 部署无法复现 | Docker＋Runner 安装 | M1/M6/M10 | 干净环境验收 | Compose、安装文档、健康检查 | 已设计 |
+| RQ-11 | 部署无法复现 | Docker＋Runner 安装 | M1/M6/M10 | 干净环境验收 | Compose、安装文档、健康检查 | 部分满足：本地 Compose 与文档已实现，干净 Docker 环境验收待补 |
 
 ### 10.2 满足需求的判定方式
 
@@ -421,9 +423,9 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 
 ## 12. 简历表述的阶段门
 
-### 当前 M1.1 可以写
+### 当前 M1.4 可以写
 
-> 基于 AI Agent 与 Coding Agent 岗位需求，完成 Godot 2D 游戏研发 Agent 的产品需求、状态机、工具安全、RAG、Eval 和部署架构设计，并将目标拆解为可验收的增量交付路线。
+> 基于 AI Agent 与 Coding Agent 岗位需求，完成 Godot 2D 游戏研发 Agent 的产品需求与工程路线设计，并交付 FastAPI 健康接口、PostgreSQL/Redis 本地 Compose、只读连接探针和中文 React 状态页；自动检查与真实降级路径已验证，容器健康启动仍待 Docker 环境补验收。
 
 ### 完成 M4 后可以写
 
@@ -485,7 +487,8 @@ AI 能生成 GDScript，但项目事实、修改权限、场景与资源边界�
 | EVD-002 | Git 工程基线 | M1.1 | `33c7573` | 根提交、结构检查、双轴审查 | C3 | 完成 |
 | EVD-003 | Python Web 健康检查 | M1.2 | `6753dea` | FastAPI JSON 启动日志、ASGI HTTP 200、3 个 pytest、严格 mypy | C3 | 完成 |
 | EVD-F01 | React 健康状态页面 | M1.3 | `de0279d` | 3 个组件行为测试、严格类型检查、生产构建、`artifacts/m1.3-health-online.png`、`artifacts/m1.3-health-offline.png`、浏览器日志 0 | C3 | 完成 |
-| EVD-004 | Docker PostgreSQL/Redis | M1.4 | 待产生 | Compose 健康检查 | C1 | 未开始 |
+| EVD-004 | Docker PostgreSQL/Redis 与连接探针 | M1.4 | `44be35c` | Compose 静态契约、6 个后端测试、严格 mypy、真实降级响应；容器运行证据待补 | C2 | 已实现，真实容器验收待 Docker |
+| EVD-F02 | 中文基础设施状态页 | M1.4 | `44be35c` | 4 个组件行为测试、严格类型检查、生产构建、`artifacts/m1.4-local-services-degraded.png`、浏览器错误 0 | C3 | 完成 |
 | EVD-005 | 确定性 RunEngine | M2 | 待产生 | STATE/APPROVAL Suite | C1 | 未开始 |
 | EVD-006 | 项目 RAG | M3 | 待产生 | Recall@K、Citation | C1 | 未开始 |
 | EVD-007 | 模型计划与 Approval | M4 | 待产生 | GOLD-002/003 | C1 | 未开始 |
