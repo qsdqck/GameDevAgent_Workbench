@@ -238,9 +238,7 @@ class ApprovalStatus(StrEnum):
 class EvidenceSourceType(StrEnum):
     DOCUMENT = "document"
     SOURCE = "source"
-    LOG = "log"
     DECISION = "decision"
-    DIFF = "diff"
 
 @dataclass(frozen=True)
 class StepSummary:
@@ -678,7 +676,7 @@ class ApprovalScope:
 | 系统规则 | 角色、权限、输出 Schema、禁止事项 | 随版本发布 |
 | 项目事实 | 架构、模块责任、项目约束、已确认决策 | 跨 Task |
 | Task 上下文 | 目标、验收、允许/禁止范围 | 单个 Task |
-| Step 证据 | 相关代码、日志、Diff、工具结果 | 单个 Step |
+| Step 上下文 | 相关代码与项目决策；日志、Diff、工具结果通过 Artifact 引用 | 单个 Step |
 
 聊天历史只作为补充，不整段无条件加入每次模型调用。
 
@@ -702,7 +700,7 @@ flowchart LR
 class Evidence:
     evidence_id: UUID
     project_id: UUID
-    source_type: Literal["document", "source", "log", "decision", "diff"]
+    source_type: Literal["document", "source", "decision"]
     relative_path: str
     locator: SourceLocator
     content: str
@@ -711,6 +709,8 @@ class Evidence:
     retrieval_reason: str
     score: float
 ```
+
+`Evidence` 只表示绑定 `project_revision` 的项目事实来源。日志、Diff、测试报告和导出文件是执行后产生的 `Artifact`；它们可以被计划、诊断或完成结论引用，但不进入 `EvidenceSourceType`。
 
 ### 10.4 检索策略
 

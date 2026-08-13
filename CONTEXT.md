@@ -36,6 +36,10 @@ _Avoid_: Run Snapshot, cache, autosave
 A revision-bound project source used to support a plan, decision, diagnosis, or completion claim.
 _Avoid_: Assumption, model memory, unsupported claim
 
+**Evidence Source Type**:
+The kind of revision-bound project source: document, source code, or recorded decision. Runtime logs, diffs, reports, and exports remain Artifacts.
+_Avoid_: Artifact type, tool output type
+
 **Artifact**:
 A durable output produced by a tool or evaluation, such as a log, diff, report, or exported file.
 _Avoid_: Evidence, console snippet, transient output

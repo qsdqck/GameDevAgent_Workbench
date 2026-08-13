@@ -59,6 +59,11 @@ def test_frozen_enums_match_the_design_contract() -> None:
         "needs_approval",
         "unknown",
     )
+    assert tuple(member.value for member in EvidenceSourceType) == (
+        "document",
+        "source",
+        "decision",
+    )
 
 
 def test_run_snapshot_round_trips_through_the_json_contract() -> None:

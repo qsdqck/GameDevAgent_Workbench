@@ -68,9 +68,7 @@ class ApprovalStatus(StrEnum):
 class EvidenceSourceType(StrEnum):
     DOCUMENT = "document"
     SOURCE = "source"
-    LOG = "log"
     DECISION = "decision"
-    DIFF = "diff"
 
 
 @dataclass(frozen=True, slots=True)
