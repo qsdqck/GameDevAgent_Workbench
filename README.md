@@ -25,7 +25,7 @@ GameDev Agent Workbench（游戏研发智能体工作台）面向版本化游戏
 
 ### 当前状态
 
-项目处于 **M2.1**：M1 本地基础设施、统一质量 Gate 与首次 GitHub Actions 运行均已通过，当前正在冻结 Run 领域类型。
+项目已完成 **M2.1**：M1 本地基础设施、统一质量 Gate 与首次 GitHub Actions 运行均已通过，Run 领域类型和 JSON 序列化契约也已冻结。
 
 当前已实现：
 
@@ -34,6 +34,7 @@ GameDev Agent Workbench（游戏研发智能体工作台）面向版本化游戏
 - 中文 React 基础设施状态页；
 - Ruff、严格 mypy、pytest、前端类型检查、组件测试与生产构建的统一质量命令；
 - 复用同一质量命令的 GitHub Actions 工作流。
+- 不可变的 Task、Run、Step、Approval、Evidence、Budget 与 Tool Outcome 领域类型，以及 `RunSnapshot` JSON 往返。
 
 当前尚未实现模型调用、RAG、Agent 状态机、Worker、Engine Runner 和受控研发工具。后端目前只对 PostgreSQL 执行 `SELECT 1`、对 Redis 执行 `PING`，不创建业务数据。
 
@@ -64,7 +65,7 @@ npm.cmd run dev
 
 ### 下一步
 
-完成 **M2.1：冻结 `TaskType`、`RunStatus`、`ToolOutcome` 与 `RunSnapshot` 等领域类型及其序列化契约**。
+进入 **M2.2：创建 Project、Task、Run、Step 与 Outbox 的最小数据库迁移**。
 
 ---
 
@@ -89,7 +90,7 @@ These are the target capabilities of the complete product. The repository implem
 
 ### Current status
 
-The project is in **M2.1**: the M1 local infrastructure, unified quality gate, and first GitHub Actions run have passed. The current task is to freeze the Run domain types.
+The project has completed **M2.1**: the M1 local infrastructure, unified quality gate, and first GitHub Actions run have passed, and the Run domain types and JSON serialization contract are now frozen.
 
 Implemented today:
 
@@ -98,6 +99,7 @@ Implemented today:
 - a Chinese React infrastructure status page;
 - one cross-platform quality command covering Ruff, strict mypy, pytest, frontend type checking, component tests, and production builds;
 - a GitHub Actions workflow that reuses the same quality command.
+- immutable Task, Run, Step, Approval, Evidence, Budget, and Tool Outcome domain types with `RunSnapshot` JSON round trips.
 
 Model calls, RAG, the Agent state machine, workers, the Engine Runner, and controlled development tools are not implemented yet. The backend currently runs only `SELECT 1` against PostgreSQL and `PING` against Redis and creates no business data.
 
@@ -128,4 +130,4 @@ See [`deploy/README.md`](deploy/README.md) for infrastructure commands and [`Doc
 
 ### Next milestone
 
-Complete **M2.1: freeze domain types such as `TaskType`, `RunStatus`, `ToolOutcome`, and `RunSnapshot`, including their serialization contract**.
+Begin **M2.2: create the minimal database migration for Project, Task, Run, Step, and Outbox**.
