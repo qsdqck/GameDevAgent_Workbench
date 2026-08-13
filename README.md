@@ -4,11 +4,11 @@ GameDev Agent Workbench（游戏研发智能体工作台）是一个面向 Godot
 
 ## 当前状态
 
-项目处于 **M1 收尾：M1.5 基础质量门已实现；M1.4 容器运行验收仍待 Docker 环境**。
+项目处于 **M1 收尾：M1.4 本地容器运行验收与 M1.5 本地质量门均已完成；仅待 GitHub 首次 CI 通过记录**。
 
 当前已经具备 PostgreSQL 18 与 Redis 8 的 Docker Compose 配置、容器健康检查、后端真实连接探针，以及显示接口、数据库和缓存明细的中文 React 状态页。仓库现在通过一个跨平台命令统一执行 Python 格式、代码规范、严格类型检查、后端测试和前端类型检查/测试/构建，并提供复用同一命令的最小 GitHub Actions 工作流。
 
-后端只执行 `SELECT 1` 与 `PING`，尚未创建业务表或接入模型、Agent、Worker、Runner 和 Godot 工具。本机当前未安装 Docker，因此 Compose 声明已通过自动测试，真实容器启动证据仍待补充；GitHub Actions 配置也需在远端首次运行后才能形成 CI 运行证据。
+后端只执行 `SELECT 1` 与 `PING`，尚未创建业务表或接入模型、Agent、Worker、Runner 和 Godot 工具。本机已使用 Docker Desktop 4.86.0 启动 PostgreSQL 18.4 与 Redis 8.8.1，两者容器健康检查及应用层 `/health` 真实连接均通过；GitHub Actions 配置仍需在远端首次运行后形成 CI 证据。
 
 Windows 本地开发命令：
 
@@ -39,4 +39,4 @@ npm.cmd run dev
 
 ## 下一任务
 
-Docker 环境可用后先补齐 **M1.4 真实容器验收**，并在 GitHub 上取得首次质量工作流通过记录；关闭 M1 Gate 后进入 **M2.1：冻结领域类型**。
+在 GitHub 上取得首次质量工作流通过记录，关闭完整 M1 Gate；随后进入 **M2.1：冻结领域类型**。

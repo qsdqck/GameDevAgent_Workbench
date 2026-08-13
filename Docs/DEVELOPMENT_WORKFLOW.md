@@ -627,7 +627,7 @@ AI 做什么：
 
 产物：`deploy/docker-compose.yml`。
 
-模式：P，代码与静态契约已实现；当前开发机缺少 Docker 运行时，真实容器启动、健康状态与连接日志验收待补充。通过该环境 Gate 前不得将 M1.4 标记为完整完成。
+模式：P，已完成。全新安装的 Docker Desktop 4.86.0 使用 WSL2 后端启动 PostgreSQL 18.4 与 Redis 8.8.1；两个容器均为 `running/healthy`，应用层 `/health` 返回总状态 `ok`，真实连接延迟分别为 15 ms 与 4 ms。Windows 默认 Proactor 事件循环暴露的 psycopg 兼容问题已通过线程化只读探针修复并加入回归测试，证据提交为 `0edf351`，健康态页面见 `artifacts/m1.4-local-services-healthy.png`。
 
 ### M1.5 基础质量门
 
@@ -641,9 +641,11 @@ AI 做什么：只配置开发期必要命令，不一次加入大量复杂工�
 
 产物：本地质量脚本和 CI 骨架。
 
-模式：S，代码与本地验收已完成；统一命令覆盖 Ruff 格式/规范、严格 mypy、pytest 和前端类型/测试/构建，CI 骨架复用同一入口。GitHub Actions 运行证据待远端首次执行；M1 Gate 仍等待 M1.4 Docker 实机验收。
+模式：S，代码与本地验收已完成；统一命令覆盖 Ruff 格式/规范、严格 mypy、pytest 和前端类型/测试/构建，CI 骨架复用同一入口。当前 9 个 Python 测试、4 个前端测试及生产构建全部通过；GitHub Actions 运行证据仍待远端首次执行。
 
 ### M1 Gate
+
+本地环境子 Gate 已通过；完整 M1 Gate 只等待首次 GitHub Actions 通过记录。
 
 - 从空环境启动成功；
 - Web 能看到后端健康状态；
