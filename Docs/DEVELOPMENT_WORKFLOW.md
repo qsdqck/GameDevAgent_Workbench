@@ -641,11 +641,11 @@ AI 做什么：只配置开发期必要命令，不一次加入大量复杂工�
 
 产物：本地质量脚本和 CI 骨架。
 
-模式：S，代码与本地验收已完成；统一命令覆盖 Ruff 格式/规范、严格 mypy、pytest 和前端类型/测试/构建，CI 骨架复用同一入口。当前 9 个 Python 测试、4 个前端测试及生产构建全部通过；GitHub Actions 运行证据仍待远端首次执行。
+模式：S，已完成。统一命令覆盖 Ruff 格式/规范、严格 mypy、pytest 和前端类型/测试/构建，CI 复用同一入口。当前 9 个 Python 测试、4 个前端测试及生产构建在本地通过；GitHub Actions 首次运行 [`31663235037`](https://github.com/qsdqck/GameDevAgent_Workbench/actions/runs/31663235037) 也在提交 `c9a0a2a` 上全部通过，用时 40 秒。
 
 ### M1 Gate
 
-本地环境子 Gate 已通过；完整 M1 Gate 只等待首次 GitHub Actions 通过记录。
+M1 Gate 已完整通过；远端 CI 与本地质量入口一致，下一步为 M2.1。
 
 - 从空环境启动成功；
 - Web 能看到后端健康状态；

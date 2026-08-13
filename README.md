@@ -25,7 +25,7 @@ GameDev Agent Workbench（游戏研发智能体工作台）面向版本化游戏
 
 ### 当前状态
 
-项目处于 **M1 收尾**：本地基础设施与质量 Gate 已完成，正在取得首次 GitHub Actions 通过记录。
+项目处于 **M2.1**：M1 本地基础设施、统一质量 Gate 与首次 GitHub Actions 运行均已通过，当前正在冻结 Run 领域类型。
 
 当前已实现：
 
@@ -64,7 +64,7 @@ npm.cmd run dev
 
 ### 下一步
 
-首次 CI 通过后关闭 M1 Gate，进入 **M2.1：冻结 `TaskType`、`RunStatus`、`ToolOutcome` 与 `RunSnapshot` 等领域类型**。
+完成 **M2.1：冻结 `TaskType`、`RunStatus`、`ToolOutcome` 与 `RunSnapshot` 等领域类型及其序列化契约**。
 
 ---
 
@@ -89,7 +89,7 @@ These are the target capabilities of the complete product. The repository implem
 
 ### Current status
 
-The project is **closing M1**: the local infrastructure and quality gates are complete, and the first successful GitHub Actions run is being recorded.
+The project is in **M2.1**: the M1 local infrastructure, unified quality gate, and first GitHub Actions run have passed. The current task is to freeze the Run domain types.
 
 Implemented today:
 
@@ -128,4 +128,4 @@ See [`deploy/README.md`](deploy/README.md) for infrastructure commands and [`Doc
 
 ### Next milestone
 
-After the first successful CI run closes the M1 gate, begin **M2.1: freeze domain types such as `TaskType`, `RunStatus`, `ToolOutcome`, and `RunSnapshot`**.
+Complete **M2.1: freeze domain types such as `TaskType`, `RunStatus`, `ToolOutcome`, and `RunSnapshot`, including their serialization contract**.
