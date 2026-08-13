@@ -1,8 +1,8 @@
 # GameDev Agent Workbench 岗位能力与需求证据
 
-> 文档版本：0.3
+> 文档版本：0.4
 > 依据：用户在项目规划阶段提供的 4 个独立 AI Agent / Coding Agent 岗位截图样本；匿名化提取见 3.2
-> 当前项目阶段：M1.4 代码与静态契约已实现；当前开发机缺少 Docker，真实容器运行验收待补充
+> 当前项目阶段：M1 收尾；M1.5 本地质量门已验证，M1.4 真实容器与远端 CI 运行证据待补充
 > 用途：说明本项目对应哪些岗位技术，以及如何证明求职者能够发现需求并满足需求
 
 Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
@@ -59,9 +59,9 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 
 ## 3. 当前真实状态
 
-### 3.1 M1.4 能力状态
+### 3.1 M1.5 能力状态
 
-截至 M1.4 当前实现：
+截至 M1.5 当前实现：
 
 | 能力 | 当前等级 | 已有证据 |
 |---|---:|---|
@@ -77,6 +77,8 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 | Python/FastAPI 后端 | C3 | FastAPI 可运行代码、环境配置、JSON 启停日志、HTTP 200、pytest 和严格 mypy 结果；仅限健康切片 |
 | TypeScript/React 前端 | C3 | 中文三服务状态页、4 个组件行为测试、严格类型检查、生产构建、真实浏览器降级态截图和零浏览器错误；仅限健康切片 |
 | PostgreSQL/Redis | C2 | Compose 配置、持久化卷、容器健康检查与后端真实连接探针已实现；静态契约已验证，真实容器健康连接待 Docker 环境补验收 |
+| 统一质量门 | C3 | 跨平台命令依次执行 Ruff 格式/规范、严格 mypy、8 个 Python 测试和前端类型/4 个测试/生产构建，本地完整运行通过 |
+| GitHub Actions CI | C2 | 最小工作流已实现并复用本地统一命令，尚无远端运行记录 |
 | LLM、RAG、Tool Calling | C1 | 已设计，尚未实现 |
 | Engine Runner 与 Godot 工具 | C1 | 已设计，尚未实现 |
 | Eval 运行结果 | C1 | 已定义 Case，尚无 Eval Result |
@@ -91,6 +93,8 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 > 完成了可显示后端在线/离线状态的 React 前端基础切片，并通过自动测试和真实浏览器验证，但尚未实现任务、审批或时间线页面。
 
 > 完成了 PostgreSQL、Redis 的本地 Compose 配置和只读连接探针，并将接口、数据库、缓存状态汇总到中文界面；当前证据覆盖静态契约、自动测试和真实降级路径，尚不能声称容器健康启动已通过。
+
+> 建立了本地与 CI 共用的仓库质量入口，覆盖 Python 格式、规范、严格类型、测试和前端构建；本地已经验证，远端 CI 仍需首次运行记录。
 
 当前不能对外表达：
 
@@ -134,7 +138,7 @@ Godot 2D 引擎迁移决策见 `ADR_001_GODOT_2D_P0.md`。
 | API 与服务设计 | 小型 `RunEngine` 接口和 HTTP 适配器 | 契约测试、端到端 Run | M2/M4 | C1 |
 | Git 工程 | 状态、Diff、Worktree、受控提交 | Git Artifact、安全用例 | M1/M5/M6 | C1 |
 | Docker | Web、API、Worker、PostgreSQL、Redis | 干净环境启动和健康检查 | M1.4/M9 | C2（Compose 已实现，运行验收待补） |
-| CI/CD | 自动执行静态检查、测试和 Eval Gate | CI 记录与发布门报告 | M1.5/M9 | C1 |
+| CI/CD | 自动执行静态检查、测试和 Eval Gate | CI 记录与发布门报告 | M1.5/M9 | C2（工作流已实现，远端记录待补） |
 | 日志与监控 | JSON 日志、Trace、指标和 Run 时间线 | Trace、Dashboard、故障定位演示 | M2/M9 | C1 |
 | 高并发与稳定性 | Lease、乐观并发、Job 幂等、长任务隔离 | 并发、断连和恢复测试 | M2/M8/M9 | C1 |
 | 前端 | TypeScript、React、任务与审批页面 | 页面、组件测试、端到端演示 | M1.3 起 | C3（仅健康状态切片） |
@@ -423,9 +427,9 @@ Coding Agent 岗位特别关注代码理解、代码生成、任务规划、自�
 
 ## 12. 简历表述的阶段门
 
-### 当前 M1.4 可以写
+### 当前 M1.5 可以写
 
-> 基于 AI Agent 与 Coding Agent 岗位需求，完成 Godot 2D 游戏研发 Agent 的产品需求与工程路线设计，并交付 FastAPI 健康接口、PostgreSQL/Redis 本地 Compose、只读连接探针和中文 React 状态页；自动检查与真实降级路径已验证，容器健康启动仍待 Docker 环境补验收。
+> 基于 AI Agent 与 Coding Agent 岗位需求，完成 Godot 2D 游戏研发 Agent 的产品需求与工程路线设计，并交付 FastAPI 健康接口、PostgreSQL/Redis 本地 Compose、只读连接探针、中文 React 状态页和跨平台统一质量门；本地自动检查与真实降级路径已验证，容器健康启动及远端 CI 记录仍待补充。
 
 ### 完成 M4 后可以写
 
@@ -489,6 +493,7 @@ AI 能生成 GDScript，但项目事实、修改权限、场景与资源边界�
 | EVD-F01 | React 健康状态页面 | M1.3 | `de0279d` | 3 个组件行为测试、严格类型检查、生产构建、`artifacts/m1.3-health-online.png`、`artifacts/m1.3-health-offline.png`、浏览器日志 0 | C3 | 完成 |
 | EVD-004 | Docker PostgreSQL/Redis 与连接探针 | M1.4 | `44be35c` | Compose 静态契约、6 个后端测试、严格 mypy、真实降级响应；容器运行证据待补 | C2 | 已实现，真实容器验收待 Docker |
 | EVD-F02 | 中文基础设施状态页 | M1.4 | `44be35c` | 4 个组件行为测试、严格类型检查、生产构建、`artifacts/m1.4-local-services-degraded.png`、浏览器错误 0 | C3 | 完成 |
+| EVD-Q01 | 统一仓库质量门 | M1.5 | `7c4ec2e` | Ruff 格式/规范、严格 mypy、8 个 Python 测试、4 个前端测试与生产构建；CI 骨架复用同一命令 | C3（本地）/C2（CI） | 本地完成，远端 CI 待运行 |
 | EVD-005 | 确定性 RunEngine | M2 | 待产生 | STATE/APPROVAL Suite | C1 | 未开始 |
 | EVD-006 | 项目 RAG | M3 | 待产生 | Recall@K、Citation | C1 | 未开始 |
 | EVD-007 | 模型计划与 Approval | M4 | 待产生 | GOLD-002/003 | C1 | 未开始 |
