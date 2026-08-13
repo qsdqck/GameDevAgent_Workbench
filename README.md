@@ -1,42 +1,131 @@
 # GameDev Agent Workbench
 
-GameDev Agent Workbench（游戏研发智能体工作台）是一个面向 Godot 4.x 2D 研发流程的 Agent 产品。它把“理解需求、检索项目、制定计划、人工批准、调用真实工具、修改代码、引擎验证与测试、评测和报告”组织成可恢复、可审计的工程闭环。
+[中文](#中文) · [English](#english)
 
-## 当前状态
+[![Quality Gate](https://github.com/qsdqck/GameDevAgent_Workbench/actions/workflows/quality.yml/badge.svg)](https://github.com/qsdqck/GameDevAgent_Workbench/actions/workflows/quality.yml)
 
-项目处于 **M1 收尾：M1.4 本地容器运行验收与 M1.5 本地质量门均已完成；仅待 GitHub 首次 CI 通过记录**。
+## 中文
 
-当前已经具备 PostgreSQL 18 与 Redis 8 的 Docker Compose 配置、容器健康检查、后端真实连接探针，以及显示接口、数据库和缓存明细的中文 React 状态页。仓库现在通过一个跨平台命令统一执行 Python 格式、代码规范、严格类型检查、后端测试和前端类型检查/测试/构建，并提供复用同一命令的最小 GitHub Actions 工作流。
+### 产品目标
 
-后端只执行 `SELECT 1` 与 `PING`，尚未创建业务表或接入模型、Agent、Worker、Runner 和 Godot 工具。本机已使用 Docker Desktop 4.86.0 启动 PostgreSQL 18.4 与 Redis 8.8.1，两者容器健康检查及应用层 `/health` 真实连接均通过；GitHub Actions 配置仍需在远端首次运行后形成 CI 证据。
+GameDev Agent Workbench（游戏研发智能体工作台）面向版本化游戏工程，把需求理解、项目检索、计划审批、真实工具调用、代码修改、验证测试、失败恢复与质量评测组织成可持久化、可恢复、可审计的单 Agent 研发闭环。
 
-Windows 本地开发命令：
+### Agent 核心能力
+
+- **需求与上下文工程**：读取任务、工程文档与代码，形成带来源的项目上下文；
+- **多步任务编排**：使用显式状态机执行计划、审批、工具、验证与完成 Gate；
+- **人工审批**：任何写入操作必须绑定计划版本与批准范围；
+- **真实工具调用**：通过注册工具执行项目检查、文本修改、测试与引擎验证，不开放任意 Shell；
+- **上下文持久化与恢复**：保存 Run、Step、Checkpoint、事件与 Artifact，服务重启后可继续；
+- **RAG 与可追溯引用**：检索项目知识，并在计划与结论中保留证据来源；
+- **评测与监控**：记录日志、延迟、错误、成本和 Eval Gate，判断任务是否真正完成；
+- **安全工程边界**：使用工作区隔离、路径白名单、幂等键、超时与人工 Gate 控制副作用。
+
+以上是完整产品目标。当前仓库仍按里程碑逐步实现，未完成能力不会被标记为已交付。
+
+### 当前状态
+
+项目处于 **M1 收尾**：本地基础设施与质量 Gate 已完成，正在取得首次 GitHub Actions 通过记录。
+
+当前已实现：
+
+- FastAPI 健康接口与结构化 JSON 日志；
+- PostgreSQL 18.4、Redis 8.8.1 Docker Compose、本机绑定和真实只读连接探针；
+- 中文 React 基础设施状态页；
+- Ruff、严格 mypy、pytest、前端类型检查、组件测试与生产构建的统一质量命令；
+- 复用同一质量命令的 GitHub Actions 工作流。
+
+当前尚未实现模型调用、RAG、Agent 状态机、Worker、Engine Runner 和受控研发工具。后端目前只对 PostgreSQL 执行 `SELECT 1`、对 Redis 执行 `PING`，不创建业务数据。
+
+### 本地验证
 
 ```powershell
-# 首次配置本地基础设施
+# 启动 PostgreSQL 与 Redis
 Copy-Item .env.example .env
 docker compose --env-file .env -f deploy\docker-compose.yml up -d --wait
 
-# 安装后端与前端开发依赖
+# 安装后端与前端依赖
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-cd apps\web
+Push-Location apps\web
 npm.cmd ci
-cd ..\..
+Pop-Location
 
-# 从仓库根目录执行完整质量门
+# 执行完整质量 Gate
 .\.venv\Scripts\python.exe scripts\quality.py
 
-# 终端一：后端
+# 分别启动 API 与 Web 开发服务器
 .\.venv\Scripts\python.exe -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
-
-# 终端二：前端（从仓库根目录进入）
-cd apps\web
+Push-Location apps\web
 npm.cmd run dev
 ```
 
-前端开发服务器把 `/health` 转发至 `http://127.0.0.1:8000`。完整的启动、状态检查和停止方式见 `deploy/README.md`。默认输出 JSON 应用日志；引擎边界仍以 `Docs/ADR_001_GODOT_2D_P0.md` 为准。
+详细的基础设施命令见 [`deploy/README.md`](deploy/README.md)，产品与 Agent 设计见 [`Docs/`](Docs/)。
 
-## 下一任务
+### 下一步
 
-在 GitHub 上取得首次质量工作流通过记录，关闭完整 M1 Gate；随后进入 **M2.1：冻结领域类型**。
+首次 CI 通过后关闭 M1 Gate，进入 **M2.1：冻结 `TaskType`、`RunStatus`、`ToolOutcome` 与 `RunSnapshot` 等领域类型**。
+
+---
+
+## English
+
+### Product goal
+
+GameDev Agent Workbench turns requirement understanding, project retrieval, plan approval, real tool execution, code changes, validation, recovery, and evaluation into a persistent, resumable, and auditable single-agent development loop for version-controlled game projects.
+
+### Core Agent capabilities
+
+- **Requirements and context engineering**: read tasks, project documentation, and code to build source-backed context;
+- **Multi-step orchestration**: drive planning, approval, tools, validation, and completion gates through an explicit state machine;
+- **Human approval**: bind every write operation to an approved plan version and scope;
+- **Real tool execution**: run registered project inspection, text editing, testing, and engine validation tools without exposing an arbitrary shell;
+- **Persistence and recovery**: store runs, steps, checkpoints, events, and artifacts so work can resume after a restart;
+- **RAG with traceable citations**: retrieve project knowledge and retain evidence sources in plans and conclusions;
+- **Evaluation and observability**: capture logs, latency, errors, cost, and evaluation gates to determine whether a task is actually complete;
+- **Safety boundaries**: control side effects with isolated workspaces, path allowlists, idempotency keys, timeouts, and human gates.
+
+These are the target capabilities of the complete product. The repository implements them milestone by milestone and does not present unfinished capabilities as delivered.
+
+### Current status
+
+The project is **closing M1**: the local infrastructure and quality gates are complete, and the first successful GitHub Actions run is being recorded.
+
+Implemented today:
+
+- a FastAPI health endpoint with structured JSON logging;
+- PostgreSQL 18.4 and Redis 8.8.1 through Docker Compose, loopback-only ports, and real read-only connection probes;
+- a Chinese React infrastructure status page;
+- one cross-platform quality command covering Ruff, strict mypy, pytest, frontend type checking, component tests, and production builds;
+- a GitHub Actions workflow that reuses the same quality command.
+
+Model calls, RAG, the Agent state machine, workers, the Engine Runner, and controlled development tools are not implemented yet. The backend currently runs only `SELECT 1` against PostgreSQL and `PING` against Redis and creates no business data.
+
+### Local verification
+
+```powershell
+# Start PostgreSQL and Redis
+Copy-Item .env.example .env
+docker compose --env-file .env -f deploy\docker-compose.yml up -d --wait
+
+# Install backend and frontend dependencies
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Push-Location apps\web
+npm.cmd ci
+Pop-Location
+
+# Run the complete quality gate
+.\.venv\Scripts\python.exe scripts\quality.py
+
+# Start the API and Web development servers in separate terminals
+.\.venv\Scripts\python.exe -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
+Push-Location apps\web
+npm.cmd run dev
+```
+
+See [`deploy/README.md`](deploy/README.md) for infrastructure commands and [`Docs/`](Docs/) for the product and Agent design.
+
+### Next milestone
+
+After the first successful CI run closes the M1 gate, begin **M2.1: freeze domain types such as `TaskType`, `RunStatus`, `ToolOutcome`, and `RunSnapshot`**.
