@@ -220,6 +220,74 @@ class CancelRun:
 返回的 `RunSnapshot` 是面向调用者的稳定投影，不暴露内部 ORM 对象：
 
 ```python
+class StepStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    SKIPPED = "skipped"
+
+class ApprovalStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CHANGES_REQUESTED = "changes_requested"
+    EXPIRED = "expired"
+
+class EvidenceSourceType(StrEnum):
+    DOCUMENT = "document"
+    SOURCE = "source"
+    LOG = "log"
+    DECISION = "decision"
+    DIFF = "diff"
+
+@dataclass(frozen=True)
+class StepSummary:
+    step_id: UUID
+    sequence: int
+    step_type: str
+    status: StepStatus
+
+@dataclass(frozen=True)
+class ApprovalSummary:
+    approval_id: UUID
+    plan_version: int
+    status: ApprovalStatus
+    requested_at: datetime
+    decided_at: datetime | None
+
+@dataclass(frozen=True)
+class PlanSummary:
+    version: int
+    goal: str
+    project_revision: str
+    created_at: datetime
+
+@dataclass(frozen=True)
+class EvidenceSummary:
+    evidence_id: UUID
+    source_type: EvidenceSourceType
+    relative_path: str
+    summary: str
+
+@dataclass(frozen=True)
+class Blocker:
+    code: str
+    message: str
+    requires_user_input: bool
+
+@dataclass(frozen=True)
+class BudgetSnapshot:
+    max_steps: int
+    used_steps: int
+    max_retries: int
+    used_retries: int
+    max_tokens: int
+    used_tokens: int
+    max_cost_usd: Decimal
+    spent_cost_usd: Decimal
+
 @dataclass(frozen=True)
 class RunSnapshot:
     run_id: UUID
@@ -236,6 +304,15 @@ class RunSnapshot:
     started_at: datetime
     updated_at: datetime
 ```
+
+这些摘要类型只包含 Web、CLI、恢复判断和审计所需的稳定字段，不承载 ORM、完整计划、原始工具输出或模型上下文。`RunSnapshot` 的 JSON 契约遵守以下规则：
+
+- 枚举使用稳定字符串值；
+- UUID 使用规范字符串；
+- 时间使用带时区的 ISO 8601 字符串；
+- Decimal 费用使用字符串，避免浮点精度丢失；
+- tuple 在 JSON 中编码为数组，反序列化后恢复为 tuple；
+- 序列化后反序列化必须与原快照值相等。
 
 #### 不变量
 
