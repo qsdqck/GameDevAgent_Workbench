@@ -87,7 +87,10 @@ class LiveInfrastructureHealthProbe:
         return ServiceHealth(status="ok", latency_ms=latency_ms)
 
     async def _check_postgresql(self) -> None:
-        async with await psycopg.AsyncConnection.connect(
+        await asyncio.to_thread(self._check_postgresql_sync)
+
+    def _check_postgresql_sync(self) -> None:
+        with psycopg.connect(
             host=self._postgresql.host,
             port=self._postgresql.port,
             dbname=self._postgresql.database,
@@ -95,8 +98,8 @@ class LiveInfrastructureHealthProbe:
             password=self._postgresql.password,
             connect_timeout=max(1, ceil(self._timeout_seconds)),
         ) as connection:
-            async with connection.cursor() as cursor:
-                await cursor.execute("SELECT 1")
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
 
     async def _check_redis(self) -> None:
         client = Redis(
