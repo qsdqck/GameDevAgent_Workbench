@@ -3,7 +3,6 @@ from typing import Any, cast
 
 import yaml
 
-
 COMPOSE_PATH = Path("deploy/docker-compose.yml")
 
 

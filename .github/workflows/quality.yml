@@ -1,0 +1,43 @@
+name: 质量检查
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: 后端与前端质量门
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+
+      - name: 配置 Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: 安装后端依赖
+        run: python -m pip install -e ".[dev]"
+
+      - name: 安装前端依赖
+        run: npm ci
+        working-directory: apps/web
+
+      - name: 执行统一质量门
+        run: python scripts/quality.py
